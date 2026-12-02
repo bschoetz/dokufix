@@ -1,5 +1,6 @@
 import { pruneAssetUrlCache, resolveAssetRefsInHtml } from './assets.js';
 import { sourceEl, previewEl } from './dom.js';
+import { state } from './state.js';
 import { readParts, partsMarkdown, injectPartHeaders } from './frontmatter.js';
 import { buildCallouts } from './callouts.js';
 import { buildChips } from './chips.js';
@@ -103,7 +104,7 @@ async function renderOnce(signal) {
     // A live viewer still running goes first: whatever this render does, the
     // figure it stands in is replaced (src/app/live-viewer.js).
     stopLiveViewers();
-    const source = sourceEl.value, parts = readParts(source), partToken = ++renders;
+    const source = state.showFile ? state.cleanBaseline : sourceEl.value, parts = readParts(source), partToken = ++renders;
     const markdown = partsMarkdown(source, parts, partToken);
     let html;
     // A file with the editor opened without a network has no marked (its

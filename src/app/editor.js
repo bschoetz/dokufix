@@ -79,21 +79,36 @@ export function registerViewToggle(){
     window.scrollTo(0, 0);
     document.getElementById('preview').scrollTop = 0;
   });
-  editBtn.addEventListener('click', () => {
-    document.body.classList.remove('mode-view');
-    sourceEl.focus();
-  });
+  editBtn.addEventListener('click', leaveReadMode);
+}
+
+// Read mode is left, the focus goes to the source, and the preview shows the
+// draft again where it showed the file's document (story 7.4).
+function leaveReadMode(){
+  document.body.classList.remove('mode-view');
+  sourceEl.focus();
+  if (!state.showFile) return;
+  state.showFile = false;
+  updateDirtyState();
+  render();
 }
 
 // The step of Escape (src/app/escape.js), the last of the list: read mode is
-// left, as by "Editor ↩", and the focus goes to the source.
+// left, as by "Editor ↩".
 export const readModeStep = {
   applies: () => document.body.classList.contains('mode-view'),
-  close: () => {
-    document.body.classList.remove('mode-view');
-    sourceEl.focus();
-  },
+  close: leaveReadMode,
 };
+
+// The line over a draft in read mode (story 7.4): its button shows the file's
+// document or the draft again. View only: the source and IndexedDB keep the draft.
+export function registerDraftLine(){
+  document.querySelector('#draft-line button').addEventListener('click', () => {
+    state.showFile = !state.showFile;
+    updateDirtyState();
+    render();
+  });
+}
 
 // "Lizenzhinweise": the link and its view (licences.js). It is frame, not
 // document, so it stands twice: in the toolbar, as the first of the actions,

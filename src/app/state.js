@@ -18,6 +18,7 @@ export const state = {
 
   cleanBaseline: '',
   fileVersion: 0,       // version of the file opened or saved last, as cleanBaseline its document
+  showFile: false,      // read mode shows cleanBaseline in place of the draft (story 7.4), view only
 
   // Init gate — set true at end of the async IIFE. Until then, download
   // buttons (and any state-mutating user actions) are disabled so a click

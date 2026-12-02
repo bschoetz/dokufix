@@ -238,7 +238,7 @@ const SCHEMES = [['hell', 'light'], ['dunkel', 'dark']];
 // stylesheet of a read-only export.
 const EDITOR_RULES = [
   /#preview\b/, /\.mode-view\b/, /\.pane\b/, /\.pane-/, /\.layout\b/, /\.hamburger\b/, /\.header-actions\b/,
-  /\.menu\b/, /\.menu-wrap\b/, /\.version-/, /\.dirty-badge\b/, /\.toggle-back\b/, /\.toggle-on\b/,
+  /\.menu\b/, /\.menu-wrap\b/, /\.version-/, /\.dirty-badge\b/, /\.draft-line\b/, /\.toggle-back\b/, /\.toggle-on\b/,
   /\.commit-/, /\.img-btn\b/, /\.drop-overlay\b/, /\btextarea\b/, /\bheader\b/, /\.error\b/, /a\.active\b/,
 ];
 

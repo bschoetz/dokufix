@@ -3,7 +3,7 @@ import { bakeAssetsForDocument } from '../assets.js';
 import { generateDocUuid } from '../document.js';
 import { sourceEl } from '../dom.js';
 import { state } from '../state.js';
-import { persistDocAs, updateVersionBadge, baseTitle, updateDirtyState, CLEAN_BADGE_TEXT, VERSION_BADGE_TITLE } from '../persistence.js';
+import { persistDocAs, updateVersionBadge, baseTitle, updateDirtyState, CLEAN_BADGE_TEXT, CLEAN_BADGE_TITLE, DRAFT_LINE_TEXT, DRAFT_LINE_BUTTON, VERSION_BADGE_TITLE } from '../persistence.js';
 import { removeTransient } from '../transient.js';
 import { askDescription } from '../save-dialog.js';
 import { removeRendererLeftovers } from '../diagrams.js';
@@ -97,7 +97,14 @@ export async function downloadWithEditor(){
     if (titleClone) titleClone.textContent = baseTitle;
     // And the badge: the saved file opens clean, so it says so.
     const badgeClone = docClone.querySelector('#dirty-badge');
-    if (badgeClone) badgeClone.textContent = CLEAN_BADGE_TEXT;
+    if (badgeClone){ badgeClone.textContent = CLEAN_BADGE_TEXT; badgeClone.title = CLEAN_BADGE_TITLE; }
+    // The line over a draft in read mode (story 7.4): hidden, with its built words.
+    const draftLineClone = docClone.querySelector('#draft-line');
+    if (draftLineClone){
+      draftLineClone.hidden = true;
+      draftLineClone.querySelector('span').textContent = DRAFT_LINE_TEXT;
+      draftLineClone.querySelector('button').textContent = DRAFT_LINE_BUTTON;
+    }
     // The document's title in the header is written on load, empty as built.
     const docTitleClone = docClone.querySelector('#doc-title');
     if (docTitleClone){ docTitleClone.textContent = ''; docTitleClone.removeAttribute('title'); }

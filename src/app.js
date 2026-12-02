@@ -14,7 +14,7 @@ import { state } from './app/state.js';
 import { loadDocState, sanitizeVersion, isValidEntry, setPersistFailed, updateVersionBadge, registerVersionDialog, updateDirtyState } from './app/persistence.js';
 import { render } from './app/render.js';
 import { registerRailClicks } from './app/rail.js';
-import { registerEditorInput, registerReset, registerNumbering, registerHamburger, registerViewToggle, registerLicences, readModeStep } from './app/editor.js';
+import { registerEditorInput, registerReset, registerNumbering, registerHamburger, registerViewToggle, registerDraftLine, registerLicences, readModeStep } from './app/editor.js';
 import { registerDownloadMenu, menuStep } from './app/downloads/menu.js';
 import { registerSearch, closeSearch, searchStep } from './app/search.js';
 import { registerLargeViewKeys, largeViewStep } from './app/large-view.js';
@@ -57,6 +57,7 @@ registerDownloadMenu();
 registerNumbering();
 registerHamburger();
 registerViewToggle();
+registerDraftLine();
 registerStorageBanner();
 registerLicences();
 // The dialog for a version's description and Ctrl+S (story 7.3).
@@ -128,7 +129,7 @@ new MutationObserver(() => { if (!inReadMode()) closeSearch(); })
   }
 
   // Baseline = what's actually baked into THIS file. A draft restored from
-  // IDB that differs from the baseline correctly reads as "geändert".
+  // IDB that differs from the baseline correctly reads as a draft (story 7.4).
   state.cleanBaseline = fallback;
   // A record exists (storedSource is a string) → respect it even if it's
   // empty — that means the user cleared the textarea deliberately. No

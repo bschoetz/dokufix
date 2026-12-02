@@ -62,6 +62,10 @@
 //      Escape commits nothing, the built texts come back; in read mode with
 //      the search open it lies over it and Escape closes it alone; the file
 //      saved from there is the built one
+//  4g. the state line and the line over a draft (story 7.4): a draft of
+//      generation 1 opened again shows in read mode with the line, its button
+//      shows the file's document and keeps the draft, a reload, "Editor ↩"
+//      and Escape return to it, Ctrl+S saves it and the line goes
 //
 // It also reads the saved files as text: #dokufix-history parses and holds the
 // version description as typed, both text blocks hold {"gz": …} that unpack to
@@ -686,6 +690,9 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     await o.page.fill('#source', DOC_A);
     const warned = await o.page.waitForFunction(() => document.getElementById('version-btn').classList.contains('persist-failed'), null, { timeout: 5000 }).then(() => true, () => false);
     check(scope, 'the version mark carries the persist warning', warned);
+    const failedBadge = await o.page.evaluate(() => ({ text: document.getElementById('dirty-badge').textContent, title: document.getElementById('dirty-badge').title }));
+    check(scope, 'the state line does not claim the draft is saved in the browser, nor does its title (story 7.4)',
+      failedBadge.text === 'Entwurf · nicht im Browser gesichert · weicht von der Datei ab' && failedBadge.title.includes('Der Browser speichert den Entwurf nicht'), JSON.stringify(failedBadge));
     await o.context.close();
 
     // 4e. generation 1 changed outside at its old version, as a pull or a
@@ -866,6 +873,80 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
     await o.context.close();
     await checkAgainstBuiltFile(scope, browser, readFile, built, 3);
+
+    // 4g. where the text lives (story 7.4): the state line in words, and in
+    // read mode the line over a draft with its button to the file's document.
+    scope = name + ' draft line';
+    o = await open(browser, gen1);
+    const lineState = page => page.evaluate(() => {
+      const l = document.getElementById('draft-line');
+      return { read: document.body.classList.contains('mode-view'), shown: l.getClientRects().length > 0, text: l.textContent,
+               h1: (document.querySelector('#preview h1') || { textContent: '' }).textContent,
+               source: document.getElementById('source').value, badge: document.getElementById('dirty-badge').textContent,
+               badgeTitle: document.getElementById('dirty-badge').title,
+               // The line clear of the fixed controls top right: no line box of its text (the padding above
+               // it excluded) meets theirs.
+               clear: [document.getElementById('edit-btn'), document.querySelector('.search-magnifier'), document.querySelector('body > .dokufix-licences')]
+                 .filter(c => c && c.getClientRects().length).every(c => { const b = c.getBoundingClientRect();
+                   return [...l.querySelector('span').getClientRects(), ...l.querySelector('button').getClientRects()]
+                     .every(a => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top); }) };
+    });
+    let ls = await lineState(o.page);
+    check(scope, 'opened clean: read mode, no line, the state line "wie in der Datei"', ls.read && !ls.shown && ls.badge === 'wie in der Datei', JSON.stringify(ls));
+    await o.page.click('#edit-btn');
+    const lineDraft = DOC_A.replace('# Dokument A', '# Entwurf A');
+    await o.page.fill('#source', lineDraft);
+    await o.page.waitForTimeout(1000);  // the save after typing waits 250 ms
+    ls = await lineState(o.page);
+    check(scope, 'typed: the state line says the draft is in the browser, its title where it lives; no line in edit mode',
+      ls.badge === 'Entwurf im Browser gesichert · weicht von der Datei ab' && ls.badgeTitle.includes('liegt im Speicher dieses Browsers') && !ls.shown, JSON.stringify(ls));
+    await pressAndWaitForRender(o.page, '#view-btn');
+    ls = await lineState(o.page);
+    check(scope, '"Lesen →" after typing: the line over the draft', ls.read && ls.shown && ls.h1 === 'Entwurf A', JSON.stringify(ls));
+    const lineContext = o.context, lineErrors = o.errors;
+    await o.page.close();
+    o = await open(browser, gen1, { context: lineContext });
+    ls = await lineState(o.page);
+    check(scope, 'opened again: read mode shows the draft and the line names it, its button "Stand der Datei zeigen"',
+      ls.read && ls.shown && ls.clear && ls.h1 === 'Entwurf A' && ls.text === 'Entwurf aus diesem Browser · weicht von der Datei ab · Stand der Datei zeigen', JSON.stringify(ls));
+    for (const width of [1600, 800, 390]){
+      await o.page.setViewportSize({ width, height: 1000 });
+      ls = await lineState(o.page);
+      check(scope, 'at ' + width + ' px the line is clear of "Editor ↩", the magnifier and "Lizenzhinweise"', ls.shown && ls.clear, JSON.stringify(ls));
+    }
+    await o.page.setViewportSize({ width: 1400, height: 1000 });
+    await pressAndWaitForRender(o.page, '#draft-line button');
+    ls = await lineState(o.page);
+    check(scope, 'the button shows the file\'s document; the source keeps the draft; the line offers "Entwurf zeigen"',
+      ls.read && ls.shown && ls.h1 === 'Dokument A' && ls.source === lineDraft && ls.text === 'Stand der Datei · im Browser liegt ein Entwurf · Entwurf zeigen', JSON.stringify(ls));
+    await o.page.reload();
+    await o.page.waitForFunction(() => !!document.querySelector('#dokufix-rail.has-items'), null, { timeout: 90000 });
+    ls = await lineState(o.page);
+    check(scope, 'reloaded in that state: the draft again, with its line', ls.read && ls.shown && ls.h1 === 'Entwurf A' && ls.source === lineDraft, JSON.stringify(ls));
+    await pressAndWaitForRender(o.page, '#draft-line button');
+    await pressAndWaitForRender(o.page, '#edit-btn');
+    ls = await lineState(o.page);
+    check(scope, '"Editor ↩" from the file\'s document: the preview shows the draft, no line in edit mode', !ls.read && !ls.shown && ls.h1 === 'Entwurf A', JSON.stringify(ls));
+    await pressAndWaitForRender(o.page, '#view-btn');
+    await pressAndWaitForRender(o.page, '#draft-line button');
+    await o.page.evaluate(() => { const m = document.createElement('i'); m.id = 'speichern-render-pending'; document.getElementById('dokufix-rail').appendChild(m); });
+    await o.page.keyboard.press('Escape');
+    await o.page.waitForFunction(() => !document.getElementById('speichern-render-pending'), null, { timeout: 90000 });
+    ls = await lineState(o.page);
+    check(scope, 'Escape from the file\'s document: the preview shows the draft, no line in edit mode', !ls.read && !ls.shown && ls.h1 === 'Entwurf A', JSON.stringify(ls));
+    await pressAndWaitForRender(o.page, '#view-btn');
+    await pressAndWaitForRender(o.page, '#draft-line button');
+    await o.page.evaluate(() => { const m = document.createElement('i'); m.id = 'speichern-render-pending'; document.getElementById('dokufix-rail').appendChild(m); });
+    const lineFile = path.join(dir, 'entwurf-gesichert.html');
+    [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.keyboard.press('ControlOrMeta+s').then(() => describeIfAsked(o.page))]);
+    await dl.saveAs(lineFile);
+    await o.page.waitForFunction(() => !document.getElementById('speichern-render-pending') && !document.querySelector('button[data-download]:disabled'), null, { timeout: 90000 });
+    ls = await lineState(o.page);
+    check(scope, 'Ctrl+S from the file\'s document saves the draft: the line gone, the preview the draft, the state line "wie in der Datei"',
+      ls.read && !ls.shown && ls.h1 === 'Entwurf A' && ls.badge === 'wie in der Datei' && ls.badgeTitle === 'Der Text im Editor ist der, der in dieser Datei steht.', JSON.stringify(ls));
+    check(scope, 'no page error', lineErrors.length === 0 && o.errors.length === 0, lineErrors.concat(o.errors).join(' | '));
+    await o.context.close();
+    await checkAgainstBuiltFile(scope, browser, lineFile, built, 2);
 
     // 5. a narrow window, saved with the hamburger panel open
     scope = name + ' narrow window';

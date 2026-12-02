@@ -6,6 +6,7 @@ import { state } from './state.js';
 import { escapeHtml } from './html.js';
 import { deriveDocTitle } from './frontmatter.js';
 import { askDescription } from './save-dialog.js';
+import { render } from './render.js';
 
 // --- Browser-side persistence (IndexedDB) ---------------------
 // One record per dokufix file lives in IDB under its UUID, in store 'docs':
@@ -198,6 +199,8 @@ export function setPersistFailed(failed, title = 'Achtung: Versionsdaten konnten
     versionBtn.classList.toggle('persist-failed', failed);
     versionBtn.title = failed ? title : VERSION_BADGE_TITLE;
   }
+  // The state line names where the draft lives; before the init's first call there is no baseline yet.
+  if (state.initDone) updateDirtyState();
 }
 
 async function commitNewVersion(message){
@@ -294,15 +297,37 @@ export function registerVersionDialog(){
 export const baseTitle = document.title;
 const dirtyBadgeEl = document.getElementById('dirty-badge');
 const docTitleEl = document.getElementById('doc-title');
-// What the badge says when nothing changed: the text it has in src/index.html.
-// "Mit Editor" writes it into the saved file, which opens clean.
-export const CLEAN_BADGE_TEXT = 'wie in Datei';
+const draftLineEl = document.getElementById('draft-line');
+// What the badge and its title say when nothing changed: as in src/index.html.
+// "Mit Editor" writes them into the saved file, which opens clean; the draft
+// line's built text likewise.
+export const CLEAN_BADGE_TEXT = 'wie in der Datei';
+export const CLEAN_BADGE_TITLE = 'Der Text im Editor ist der, der in dieser Datei steht.';
+export const DRAFT_LINE_TEXT = 'Entwurf aus diesem Browser · weicht von der Datei ab · ';
+export const DRAFT_LINE_BUTTON = 'Stand der Datei zeigen';
 export function updateDirtyState(){
   const dirty = sourceEl.value !== state.cleanBaseline;
+  // Clean again (a save): the file's document is the draft, nothing to switch to.
+  if (!dirty && state.showFile){ state.showFile = false; render(); }
   document.body.classList.toggle('is-dirty', dirty);
-  const title = deriveDocTitle(sourceEl.value, '');
+  // The title of what is shown: the file's document while read mode shows it.
+  const title = deriveDocTitle(state.showFile ? state.cleanBaseline : sourceEl.value, '');
   document.title = (dirty ? '● ' : '') + (title ? title + ' – ' : '') + baseTitle;
-  if (dirtyBadgeEl) dirtyBadgeEl.textContent = dirty ? 'geändert' : CLEAN_BADGE_TEXT;
+  if (dirtyBadgeEl){
+    // While storage fails the draft is only in this page: the words must not claim a save (story 7.4).
+    dirtyBadgeEl.textContent = !dirty ? CLEAN_BADGE_TEXT
+      : persistFailedFlag ? 'Entwurf · nicht im Browser gesichert · weicht von der Datei ab'
+      : 'Entwurf im Browser gesichert · weicht von der Datei ab';
+    dirtyBadgeEl.title = !dirty ? CLEAN_BADGE_TITLE
+      : (persistFailedFlag
+        ? dirtyBadgeEl.textContent + '. Der Browser speichert den Entwurf nicht; er geht verloren, wenn die Seite geschlossen wird. „Als Datei sichern“ legt ihn als Datei ab.'
+        : dirtyBadgeEl.textContent + '. Der Entwurf liegt im Speicher dieses Browsers, nicht in der Datei. „Als Datei sichern“ legt ihn als Datei ab.');
+  }
+  if (draftLineEl){
+    draftLineEl.hidden = !dirty;
+    draftLineEl.querySelector('span').textContent = state.showFile ? 'Stand der Datei · im Browser liegt ein Entwurf · ' : DRAFT_LINE_TEXT;
+    draftLineEl.querySelector('button').textContent = state.showFile ? 'Entwurf zeigen' : DRAFT_LINE_BUTTON;
+  }
   // The header names the document; the tab keeps the bare name without a title (7.1).
   if (docTitleEl){ docTitleEl.textContent = title || 'Ohne Titel'; docTitleEl.title = title; }
 }

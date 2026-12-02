@@ -1474,6 +1474,11 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
                  right: Math.max(...boxes.map(r => r.right)), width: innerWidth, titleCut: t.scrollWidth > t.clientWidth };
       });
       const oneRow = r => r.spread <= 2 && r.tallest <= 40 && r.right <= r.width;
+      // Story 7.4: the state in words, 13 px, cut at the end rather than wrapped.
+      const badge = () => o.page.evaluate(() => { const b = document.getElementById('dirty-badge'), c = getComputedStyle(b);
+        return { text: b.textContent, size: parseFloat(c.fontSize), cut: b.scrollWidth > b.clientWidth, oneLine: b.getBoundingClientRect().height < 2 * parseFloat(c.fontSize), title: b.title }; });
+      const cleanBadge = await badge();
+      check(scope, 'saved: the state line reads "wie in der Datei", at least 13 px', cleanBadge.text === 'wie in der Datei' && cleanBadge.size >= 13, cleanBadge);
       for (const width of [1440, 1024]){
         await o.page.setViewportSize({ width, height: 800 });
         const r = await row();
@@ -1501,6 +1506,9 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
       await o.page.fill('#source', '# ' + 'Ein sehr langer Titel des Dokuments, der in der Kopfleiste nicht ganz Platz hat '.repeat(2).slice(0, 120) + '\n');
       const long = await row();
       check(scope, 'at 1024 px with a title of 120 characters: still one row, the title cut', oneRow(long) && long.titleCut, long);
+      const draftBadge = await badge();
+      check(scope, 'at 1024 px with a draft: the state line names it, cut on one line, its title gives it whole',
+        draftBadge.text === 'Entwurf im Browser gesichert · weicht von der Datei ab' && draftBadge.size >= 13 && draftBadge.cut && draftBadge.oneLine && draftBadge.title.startsWith(draftBadge.text) && draftBadge.title.includes('liegt im Speicher dieses Browsers'), draftBadge);
       await o.page.fill('#source', 'Text ohne Überschrift.\n');
       check(scope, 'the header names the document, "Ohne Titel" without a heading', shownTitle === 'Willkommen bei dokufix' && (await title()) === 'Ohne Titel', { shownTitle });
       check(scope, 'no page error', o.pageErrors.length === 0, o.pageErrors.join(' | '));
