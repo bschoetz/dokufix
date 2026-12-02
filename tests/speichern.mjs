@@ -331,7 +331,7 @@ async function editAndSave(page, text, file, numbering = false){
   if (await page.evaluate(() => document.body.classList.contains('mode-view'))) await page.click('#edit-btn');
   await page.fill('#source', text);
   await pressAndWaitForRender(page, '#render-btn');
-  if (numbering) await page.click('#numbering-btn');
+  if (numbering){ await page.click('#more-btn'); await page.click('#numbering-btn'); }
   await saveWithEditor(page, file);
 }
 // Saves the page as "Mit Editor" into file; gives the name the browser suggests.
@@ -339,7 +339,7 @@ async function saveWithEditor(page, file){
   await page.click('#download-btn');
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 60000 }),
-    page.click('button[data-download="full"]'),
+    page.click('.menu button[data-download="full"]'),
   ]);
   await download.saveAs(file);
   await page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
@@ -349,7 +349,7 @@ async function saveWithEditor(page, file){
 async function exportReadonly(page, kind, file){
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 60000 }),
-    page.evaluate(k => document.querySelector('button[data-download="' + k + '"]').click(), kind),
+    page.evaluate(k => document.querySelector('.menu button[data-download="' + k + '"]').click(), kind),
   ]);
   await download.saveAs(file);
   await page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
@@ -399,7 +399,7 @@ const ALLOWED = [
   { why: 'heading numbering travels with a saved file (decision of 2026-10-02): the class on <body>',
     selector: 'body', removeClass: 'numbered' },
   { why: 'heading numbering, as above: the state of its button',
-    selector: '#numbering-btn', removeClass: 'toggle-on', attribute: ['aria-pressed', 'false'] },
+    selector: '#numbering-btn', attribute: ['aria-checked', 'false'] },
   { why: 'where "hidden" stands among the attributes of the storage banner: a banner that was shown lost the attribute, and the save puts it back behind the others. That it is there is compared',
     selector: '#storage-error', lastAttribute: 'hidden' },
 ];
@@ -518,6 +518,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     check(scope, 'nur-lesen of the unchanged text: its footer names version 2 and no unsaved changes',
       clean.startsWith('Version 2 · ') && !clean.includes('ungespeichert'), JSON.stringify(clean));
     await o.page.click('#edit-btn');
+    await o.page.click('#more-btn');
     await pressAndWaitForRender(o.page, '#reset-btn');
     s = await state(o.page);
     same(scope, '"Demo zurücksetzen" gives the original demo text', s.source, demo);
@@ -635,7 +636,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     await o.page.fill('#source', DOC_A);
     await o.page.waitForTimeout(1000);  // the save after typing waits 250 ms
     await o.page.click('#download-btn');
-    await Promise.all([o.page.waitForEvent('dialog'), o.page.click('button[data-download="full"]')]);
+    await Promise.all([o.page.waitForEvent('dialog'), o.page.click('.menu button[data-download="full"]')]);
     await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
     check(scope, 'it asked for the description', o.dialogs.length === 1, JSON.stringify(o.dialogs));
     await o.page.reload();
@@ -746,7 +747,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
       && document.getElementById('hamburger').getAttribute('aria-expanded') === 'true');
     const [narrowDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.click('button[data-download="full"]'),
+      o.page.click('.menu button[data-download="full"]'),
     ]);
     await narrowDownload.saveAs(narrow);
     check(scope, 'the hamburger panel was open when the file was saved', panelOpen);
@@ -772,7 +773,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         const source = document.getElementById('source');
         source.value = text;
         source.dispatchEvent(new Event('input', { bubbles: true }));
-        document.querySelector('button[data-download="full"]').click();
+        document.querySelector('.menu button[data-download="full"]').click();
       }, DOC_A),
     ]);
     await degradedDownload.saveAs(degraded);
@@ -807,7 +808,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     await o.page.click('#download-btn');
     const [viewDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.click('button[data-download="full"]'),
+      o.page.click('.menu button[data-download="full"]'),
     ]);
     await viewDownload.saveAs(withView);
     check(scope, 'both views were open when the file was saved', viewsOpen.length === 2 && viewsOpen.every(Boolean), JSON.stringify(viewsOpen));
@@ -851,7 +852,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     // Through the DOM: in read mode the toolbar is hidden, and leaving read mode closes the panel.
     const [searchDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.evaluate(() => document.querySelector('button[data-download="full"]').click()),
+      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()),
     ]);
     await searchDownload.saveAs(withSearch);
     check(scope, 'the panel was open with a term, its results and its hits highlighted in the preview, one in the diagram\'s SVG, when the file was saved', !!searchOpen && searchOpen.open && searchOpen.term === 'Abschnitt' && searchOpen.results > 0 && searchOpen.highlighted >= searchOpen.results && searchOpen.inSvg >= 1, JSON.stringify(searchOpen));
@@ -894,7 +895,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         const at = await searchState(o.page);
         const [download] = await Promise.all([
           o.page.waitForEvent('download', { timeout: 60000 }),
-          o.page.evaluate(k => document.querySelector('button[data-download="' + k + '"]').click(), kind),
+          o.page.evaluate(k => document.querySelector('.menu button[data-download="' + k + '"]').click(), kind),
         ]);
         const file = path.join(dir, kind + '-' + suffix + '.html');
         await download.saveAs(file);
@@ -973,7 +974,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     // Through the DOM: the view lies over the page, and in read mode the toolbar is hidden.
     const [viewDownload9] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.evaluate(() => document.querySelector('button[data-download="full"]').click()),
+      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()),
     ]);
     await viewDownload9.saveAs(withView9);
     check(scope, 'the view was open at "150 %" when the file was saved, over the window, the page not scrolling', JSON.stringify(viewOpen) === JSON.stringify({ open: true, zoom: '150', fixed: true, page: 'hidden' }), JSON.stringify(viewOpen));
@@ -1034,7 +1035,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     // Through the DOM: in read mode the toolbar is hidden, and leaving read mode closes the search.
     const [metaDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.evaluate(() => document.querySelector('button[data-download="full"]').click()),
+      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()),
     ]);
     await metaDownload.saveAs(withMeta);
     check(scope, 'the metadata panel, closed at first, was opened by a click on its result in the search when the file was saved', JSON.stringify(metaOpen) === OPENED, JSON.stringify(metaOpen));
@@ -1052,7 +1053,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         }
         const [download] = await Promise.all([
           o.page.waitForEvent('download', { timeout: 60000 }),
-          o.page.evaluate(k => document.querySelector('button[data-download="' + k + '"]').click(), kind),
+          o.page.evaluate(k => document.querySelector('.menu button[data-download="' + k + '"]').click(), kind),
         ]);
         const file = path.join(dir, kind + '-' + suffix + '.html');
         await download.saveAs(file);

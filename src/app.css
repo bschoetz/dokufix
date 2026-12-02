@@ -20,9 +20,19 @@
     border-bottom:1px solid var(--dokufix-chrome-edge);
     position:relative;
   }
+  /* Story 7.2: one row in three groups, the document left, view, file and
+     "Mehr" right. Nothing in it wraps: the actions and the badges keep their
+     width, the document's title and a theme's name give way, with an ellipsis. */
   .header-actions{
-    display:flex;align-items:center;gap:10px;
+    display:flex;align-items:center;gap:10px;flex-shrink:0;
   }
+  header .sep{width:1px;height:28px;background:var(--dokufix-chrome-line);flex-shrink:0}
+  .doc-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+  .doc-title{
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:15px;font-weight:700;color:var(--dokufix-on-chrome-strong);
+  }
+  header button,header .dirty-badge{white-space:nowrap;flex-shrink:0}
   .hamburger{
     display:none;
     background:transparent;border:1px solid var(--dokufix-chrome-line);color:var(--dokufix-on-chrome);
@@ -41,11 +51,6 @@
   header .tag{
     font-size:10px;background:var(--dokufix-accent);color:var(--dokufix-on-accent);
     padding:3px 8px;border-radius:3px;font-weight:800;letter-spacing:0.08em;
-  }
-  header .hint{font-size:12px;color:var(--dokufix-on-chrome-faint);margin-left:8px}
-  header .hint kbd{
-    background:var(--dokufix-chrome-raised);border:1px solid var(--dokufix-chrome-line);border-radius:3px;
-    padding:1px 6px;font-family:var(--dokufix-font-mono);font-size:11px;color:var(--dokufix-on-chrome);
   }
   .dirty-badge{
     display:inline-flex;align-items:center;gap:7px;
@@ -218,6 +223,13 @@
   .menu button+button{border-top:1px solid var(--dokufix-chrome-divider) !important}
   .menu .m-title{font-size:14px;font-weight:700;letter-spacing:-0.005em;color:var(--dokufix-on-chrome)}
   .menu .m-sub{font-size:12px;color:var(--dokufix-on-chrome-faint);font-weight:400;line-height:1.4}
+  .menu button{white-space:normal}
+  /* "Mehr": shorter, its entries after a column for the check mark of the
+     numbering, a checkbox item. */
+  #more-wrap .menu{min-width:240px}
+  #more-wrap .m-title{padding-left:1.4em;position:relative}
+  #numbering-btn .m-title::before{content:"✓";position:absolute;left:0;visibility:hidden}
+  #numbering-btn[aria-checked="true"] .m-title::before{visibility:visible}
   .layout{
     flex:1;
     display:grid;
@@ -282,14 +294,9 @@
     font-size:16px;
   }
 
-  /* Toggle-button active state */
-  header button.toggle-on{
-    background:var(--dokufix-accent);color:var(--dokufix-on-accent);border-color:var(--dokufix-accent);
-  }
-  header button.toggle-on:hover{background:var(--dokufix-accent-hover);border-color:var(--dokufix-accent-hover)}
   @media (max-width:820px){
     .layout{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
-    header .hint{display:none}
+    .header-actions>.sep{display:none}
 
     /* Hamburger appears, action buttons collapse into a panel */
     .hamburger{display:inline-flex}
@@ -315,6 +322,8 @@
       width:100%;text-align:left;justify-content:flex-start;
       padding:10px 14px;
     }
+    /* A menu's button gives way to its menu beside it, as before story 7.2. */
+    .header-actions>.menu-wrap>button{flex-shrink:1}
     /* Download submenu inlines into the panel instead of overlaying */
     .header-actions .menu-wrap .menu{
       position:static;
@@ -460,14 +469,6 @@
      hangs below the toolbar at its right edge (the toolbar is the positioned
      ancestor), so it is inside the window wherever the link stands. */
   .header-actions>.dokufix-licences{color:var(--dokufix-on-chrome-faint);flex-shrink:0}
-  /* The link needs about 110 px of the row. The hint gives them back where the
-     row would otherwise be too short: measured in Chromium, without this rule
-     the row wraps below 1271 px and "Lesen" leaves the window below 1106 px,
-     which before the link happened below 1160 and 995 px. With it the limits
-     are 1111 and 989 px. */
-  @media (max-width:1300px){
-    header .hint{display:none}
-  }
   .header-actions>.dokufix-licences summary:hover{color:var(--dokufix-on-chrome)}
   .header-actions .dokufix-licences-view{top:calc(100% + 8px);right:24px;z-index:60}
   @media (max-width:820px){

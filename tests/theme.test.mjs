@@ -94,7 +94,7 @@ test('the example theme builds beside itself, not into dist/; --check then passe
   const block = /<style id="dokufix-doc-css">\n([\s\S]*?)\n<\/style>/.exec(html)[1];
   assert.match(block, /\n:root\{--dokufix-text:#1f2933;[^}]*\}$/);
   assert.match(html, /<title>Beispiel GmbH Doku<\/title>\n<meta name="dokufix-theme" content="beispiel [0-9a-f]{12}">/);
-  assert.match(html, /<h1>Beispiel GmbH Doku<\/h1>\n {2}<span class="brand">dokufix<\/span>\n {2}<span id="dirty-badge"/);
+  assert.match(html, /<h1>Beispiel GmbH Doku<\/h1>\n {2}<span class="brand">dokufix<\/span>\n {2}<span class="sep" aria-hidden="true"><\/span>\n {2}<div class="doc-head">/);
 
   const bad = themeDir({ ...base, colors: { txet: '#000000' } });
   const r2 = spawnSync(process.execPath, [path.join(root, 'build.mjs'), '--theme', bad, '--dry'], { encoding: 'utf8' });

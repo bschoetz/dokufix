@@ -15,15 +15,18 @@
 
 <header>
   <h1>dokufix</h1>
-  <span id="dirty-badge" class="dirty-badge" aria-live="polite" title="Vergleicht den aktuellen Editor-Inhalt mit dem, was zuletzt in dieser Datei gespeichert wurde">wie in Datei</span>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="doc-head">
+    <span id="doc-title" class="doc-title"></span>
+    <span id="dirty-badge" class="dirty-badge" aria-live="polite" title="Vergleicht den aktuellen Editor-Inhalt mit dem, was zuletzt in dieser Datei gespeichert wurde">wie in Datei</span>
+  </div>
   <button id="version-btn" class="version-badge" type="button" title="Versionsverlauf anzeigen">v0</button>
-  <span class="hint"><kbd>Strg</kbd>+<kbd>Enter</kbd> rendert</span>
   <span class="spacer"></span>
   <button id="hamburger" class="hamburger" type="button" aria-label="Menü öffnen" aria-expanded="false">☰</button>
   <div class="header-actions" id="header-actions">
-    <button id="numbering-btn" class="ghost" type="button" title="Gliederungsnummerierung an/aus" aria-pressed="false">1.2.3</button>
-    <button id="reset-btn" class="ghost" type="button" title="Editor-Inhalt auf den Demo-Beispieltext zurücksetzen">Demo zurücksetzen</button>
-    <button id="render-btn" type="button">Rendern →</button>
+    <button id="view-btn" class="ghost" type="button" title="So sieht der Empfänger das Dokument">Lesen →</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="save-btn" type="button" data-download="full" title="Lädt eine neue Datei mit Editor herunter; die geöffnete Datei bleibt, wie sie ist.">Als Datei sichern</button>
     <span class="menu-wrap" id="download-wrap">
       <button id="download-btn" class="ghost" type="button" aria-haspopup="menu" aria-expanded="false">Herunterladen ▾</button>
       <div class="menu" role="menu" aria-label="Download-Optionen">
@@ -45,7 +48,18 @@
         </button>
       </div>
     </span>
-    <button id="view-btn" class="ghost" type="button" title="So sieht der Empfänger das Dokument">Lesen →</button>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="menu-wrap" id="more-wrap">
+      <button id="more-btn" class="ghost" type="button" aria-haspopup="menu" aria-expanded="false">Mehr ▾</button>
+      <div class="menu" role="menu" aria-label="Weitere Aktionen">
+        <button id="numbering-btn" type="button" role="menuitemcheckbox" aria-checked="false">
+          <span class="m-title">Überschriften nummerieren</span>
+        </button>
+        <button id="reset-btn" type="button" role="menuitem" title="Editor-Inhalt auf den Demo-Beispieltext zurücksetzen">
+          <span class="m-title">Demo zurücksetzen</span>
+        </button>
+      </div>
+    </span>
   </div>
 </header>
 
@@ -60,7 +74,10 @@
     <div class="drop-overlay" id="drop-overlay" aria-hidden="true">Bild fallenlassen</div>
   </section>
   <section class="pane pane-preview">
-    <div class="pane-header">Vorschau</div>
+    <div class="pane-header">
+      <span>Vorschau</span>
+      <button id="render-btn" type="button" class="img-btn">Aktualisieren (Strg+Enter)</button>
+    </div>
     <article id="preview" class="dokufix-doc"></article>
   </section>
 </main>

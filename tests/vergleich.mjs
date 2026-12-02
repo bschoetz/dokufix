@@ -76,7 +76,7 @@
 //   - init is done:          #dokufix-rail has the class has-items. The rail is
 //                            the last thing the first render builds.
 //   - a render is finished:  the run puts a marker element into the rail and
-//                            presses "Rendern". Every render ends by rewriting
+//                            presses "Aktualisieren". Every render ends by rewriting
 //                            the rail, so the marker is gone when it is done.
 //   - a download is through: no button[data-download] is disabled any more.
 // That is why the same run works on the PoC, on the built file, and on a file
@@ -855,9 +855,28 @@ async function buildExports(browser, opts, md, dir, check){
   // The tab: the demo text's title, an en dash, the file's name (story 7.1).
   const tab = await page.title(), wantTab = 'Willkommen bei dokufix – ' + opts.brand;
   check('the tab reads "' + wantTab + '" with the demo text open', tab === wantTab, JSON.stringify(tab));
+  // The header in edit mode, one row (story 7.2): every child's middle in one
+  // band, no button taller than one line, nothing past the window's edge; at
+  // 1 440 and 1 024 px, in a themed file too, whose name is longer.
+  for (const width of [1440, 1024]){
+    await page.setViewportSize({ width, height: 1000 });
+    const row = await page.evaluate(() => {
+      document.body.classList.remove('mode-view');
+      const shown = [...document.querySelectorAll('header > *, #header-actions > *')].filter(e => e.id !== 'header-actions' && e.getClientRects().length);
+      const boxes = shown.map(e => e.getBoundingClientRect()), middles = boxes.map(r => r.top + r.height / 2);
+      const buttons = [...document.querySelectorAll('header button')].filter(b => b.getClientRects().length && !b.closest('.menu'));
+      const row = { spread: Math.max(...middles) - Math.min(...middles), tallest: Math.max(...buttons.map(b => b.getBoundingClientRect().height)),
+                    right: Math.max(...boxes.map(r => r.right)), width: innerWidth, title: document.getElementById('doc-title')?.textContent ?? null };
+      document.body.classList.add('mode-view');
+      return row;
+    });
+    check('edit mode at ' + width + ' px: the header is one row, no button taller than one line',
+      row.spread <= 2 && row.tallest <= 40 && row.right <= row.width && row.title === 'Willkommen bei dokufix', JSON.stringify(row));
+  }
+  await page.setViewportSize({ width: 1400, height: 1000 });
 
   if (md !== null){
-    // The page is in view mode and its toolbar hidden, so "Rendern" is pressed
+    // The page is in view mode and its toolbar hidden, so "Aktualisieren" is pressed
     // through the DOM. The marker in the rail is gone once the render is done.
     await page.evaluate(text => {
       const el = document.getElementById('source');
@@ -933,7 +952,7 @@ async function buildExports(browser, opts, md, dir, check){
     await page.evaluate(() => document.getElementById('download-btn').click());
     const [download] = await Promise.all([
       page.waitForEvent('download', { timeout: 60000 }),
-      page.evaluate(sel => document.querySelector(sel).click(), 'button[data-download="' + v.download + '"]'),
+      page.evaluate(sel => document.querySelector(sel).click(), '.menu button[data-download="' + v.download + '"]'),
     ]);
     const file = path.join(dir, v.key + '.html');
     await download.saveAs(file);
@@ -1081,7 +1100,7 @@ const licenceFacts = (page, options = {}) => page.evaluate(opts => {
     root: [rr.left, rr.top, rr.width, rr.height].join(' '),
     first: first ? (() => { const r = first.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(' '); })() : '',
     rail: rail ? (() => { const r = rail.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(' '); })() : '',
-    toolbar: ['header', '#numbering-btn', '#view-btn'].map(sel => { const x = document.querySelector(sel); if (!x) return ''; const r = x.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(' '); }).join(' | '),
+    toolbar: ['header', '#save-btn', '#view-btn'].map(sel => { const x = document.querySelector(sel); if (!x) return ''; const r = x.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(' '); }).join(' | '),
     page: document.documentElement.scrollWidth + ' x ' + document.documentElement.scrollHeight,
   };
   facts.rail = rail && rail.getClientRects().length ? box(rail) : null;
@@ -5028,7 +5047,7 @@ async function liveViewerUse(page, check, key, opts, { FIG, fig, n, openStage, r
       const before = await leftovers();
       const [download] = await Promise.all([
         page.waitForEvent('download', { timeout: 60000 }),
-        page.evaluate(d => { document.getElementById('download-btn').click(); document.querySelector('button[data-download="' + d + '"]').click(); }, v.download),
+        page.evaluate(d => { document.getElementById('download-btn').click(); document.querySelector('.menu button[data-download="' + d + '"]').click(); }, v.download),
       ]);
       const file = path.join(opts.dir, 'mit-viewer-' + v.key + '.html');
       await download.saveAs(file);
@@ -5850,9 +5869,10 @@ async function assertVariant(browser, file, key, exp, results, label){
         // not judged: the download menu stands beside its button in the panel
         // and runs past the window's right edge, as it did before this story.
         await page.click('#download-btn');
-        const reach = await page.evaluate(() => {
+        const reachOf = () => page.evaluate(() => {
           const p = document.getElementById('header-actions');
-          const actions = Array.from(p.querySelectorAll('summary, button'));
+          // The closed menu "Mehr" holds two more; they are not shown, so not counted.
+          const actions = Array.from(p.querySelectorAll('summary, button')).filter(el => el.getClientRects().length);
           const unreachable = [];
           for (const el of actions){
             let b = el.getBoundingClientRect();
@@ -5869,15 +5889,21 @@ async function assertVariant(browser, file, key, exp, results, label){
           p.scrollTop = 0;
           const r = p.getBoundingClientRect();
           return {
-            actions: actions.length, unreachable, panel: Math.round(r.top) + '–' + Math.round(r.bottom), inside: r.top >= 0 && r.bottom <= innerHeight + 0.6,
+            actions: actions.length, ids: actions.map(el => el.id).filter(Boolean), unreachable, panel: Math.round(r.top) + '–' + Math.round(r.bottom), inside: r.top >= 0 && r.bottom <= innerHeight + 0.6,
             content: p.scrollHeight, window: innerHeight,
             menuOpen: !!p.querySelector('.menu-wrap.open'), viewOpen: !!p.querySelector('details.dokufix-licences[open]'),
             pageScrolled: scrollY !== 0 || document.documentElement.scrollTop !== 0 || document.body.scrollTop !== 0,
           };
         });
+        const reach = await reachOf();
         check('edit mode at 600 px, licence view and download menu both open: the panel stays inside the window, and every action in it can be reached by scrolling the panel',
-          reach.menuOpen && reach.viewOpen && reach.actions >= 10 && reach.unreachable.length === 0 && reach.inside && !reach.pageScrolled, JSON.stringify(reach));
-        await page.click('#download-btn');
+          reach.menuOpen && reach.viewOpen && reach.actions >= 9 && reach.unreachable.length === 0 && reach.inside && !reach.pageScrolled, JSON.stringify(reach));
+        // The same with "Mehr" open in place of the download menu (story 7.2): its two items are reached too.
+        await page.click('#more-btn');
+        const more = await reachOf();
+        check('edit mode at 600 px, licence view and "Mehr" open: its items, and every other action, can be reached by scrolling the panel',
+          more.menuOpen && more.viewOpen && more.ids.includes('numbering-btn') && more.ids.includes('reset-btn') && more.unreachable.length === 0 && more.inside && !more.pageScrolled, JSON.stringify(more));
+        await page.click('#more-btn');
         await page.click('#header-actions > details.dokufix-licences > summary');
       }
       await page.click('#hamburger');

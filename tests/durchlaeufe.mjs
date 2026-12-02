@@ -125,6 +125,17 @@
 //                                holds one warning, the text that the file
 //                                needs the internet, with no detail, and no
 //                                page error (story 7.1)
+//  19. the header                the demo text with one key typed: "Als Datei
+//                                sichern" asks for the version's description
+//                                and saves the file "Mit Editor" saves after
+//                                it, same name, same bytes; on a save without
+//                                changes a second click while it runs does
+//                                nothing; "Mehr" closes on
+//                                Escape and on a click outside, and opening
+//                                "Herunterladen" closes it; at 1 440 and
+//                                1 024 px the header is one row, no button
+//                                taller than one line; the title "Ohne Titel"
+//                                for a text without "# " (story 7.2)
 //
 // and on a copy of src/ built with two passes more, as tests/speichern.mjs
 // builds a copy with another demo text (the product has no switch for this):
@@ -595,7 +606,7 @@ async function download(page, variant, file){
   await page.click('#download-btn');
   const [dl] = await Promise.all([
     page.waitForEvent('download', { timeout: 60000 }),
-    page.click('button[data-download="' + variant + '"]'),
+    page.click('.menu button[data-download="' + variant + '"]'),
   ]);
   await dl.saveAs(file);
   await page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
@@ -1283,10 +1294,16 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
       check(scope, 'the notice stands in the container of the diagram laid out: a transient status, its seconds hidden from assistive technology',
         notice.role === 'status' && notice.transient && notice.seconds === 'true' && notice.figure === 'Groß' && notice.inContainer, notice);
       check(scope, 'the diagram after it waits with an empty container, not its source', notice.waiting.length === 2 && notice.waiting[1] === 0, notice.waiting);
-      const before = await o.page.evaluate(() => document.getElementById('numbering-btn').getAttribute('aria-pressed'));
+      const numbering = () => o.page.evaluate(() => ({ checked: document.getElementById('numbering-btn').getAttribute('aria-checked'),
+        mark: getComputedStyle(document.querySelector('#numbering-btn .m-title'), '::before').visibility, stillLaidOut: !!document.querySelector('#preview .layout-notice') }));
+      const before = await numbering();
+      await o.page.click('#more-btn');
       await o.page.click('#numbering-btn');
-      const clicked = await o.page.evaluate(() => ({ pressed: document.getElementById('numbering-btn').getAttribute('aria-pressed'), stillLaidOut: !!document.querySelector('#preview .layout-notice') }));
-      check(scope, 'a click during the layout is handled while the layout runs', clicked.pressed !== before && clicked.stillLaidOut, { before, ...clicked });
+      const clicked = await numbering();
+      const markOf = c => c === 'true' ? 'visible' : 'hidden';
+      check(scope, 'a click during the layout is handled while the layout runs, and the check mark follows',
+        clicked.checked !== before.checked && clicked.stillLaidOut && before.mark === markOf(before.checked) && clicked.mark === markOf(clicked.checked), { before, clicked });
+      await o.page.click('#more-btn');
       await o.page.click('#numbering-btn');
       await renderDone(o.page);
       const w = await watched(o.page);
@@ -1395,6 +1412,84 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
       await o.context.close();
     });
 
+    // ----- 19. the header (story 7.2)
+    await attempt(name + ' the header', async () => {
+      const scope = name + ' the header';
+      const o = await open(browser, opts.file, editorReady);
+      await editMode(o.page);
+      await o.page.focus('#source');
+      await o.page.keyboard.press('End');
+      await o.page.keyboard.type('x');
+      const save = async (selector, file) => {
+        const [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.click(selector)]);
+        await dl.saveAs(file);
+        await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
+        return dl.suggestedFilename();
+      };
+      const mainFile = path.join(dir, 'kopf-sichern.html'), menuFile = path.join(dir, 'kopf-mit-editor.html');
+      const mainName = await save('#save-btn', mainFile);
+      check(scope, '"Als Datei sichern" asked for the description, once', o.dialogs.filter(d => d.type === 'prompt').length === 1, o.dialogs);
+      await o.page.click('#download-btn');
+      const menuName = await save('#download-wrap .menu button[data-download="full"]', menuFile);
+      check(scope, 'it saves what "Mit Editor" saves: the same name and the same file',
+        mainName === menuName && mainName === 'Willkommen-bei-dokufix-editor.dokufix.html' && fs.readFileSync(mainFile, 'utf8') === fs.readFileSync(menuFile, 'utf8'), { mainName, menuName });
+      const before = o.downloads.length;
+      const gated = await o.page.evaluate(() => { const b = document.getElementById('save-btn'); b.click(); const d = b.disabled; b.click(); return d; });
+      await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
+      await o.page.waitForTimeout(QUIET_WINDOW);
+      check(scope, 'on a save without changes, a second click while it runs does nothing: the button is disabled, one download', gated && o.downloads.length === before + 1, { gated, downloads: o.downloads.slice(before) });
+      const openMenus = () => o.page.evaluate(() => ['more-wrap', 'download-wrap'].filter(id => document.getElementById(id).classList.contains('open')).join(' '));
+      await o.page.click('#more-btn');
+      const opened = await openMenus();
+      await o.page.keyboard.press('Escape');
+      const afterEscape = await openMenus();
+      await o.page.click('#more-btn');
+      await o.page.click('#source');
+      const afterOutside = await openMenus();
+      await o.page.click('#more-btn');
+      await o.page.click('#download-btn');
+      const afterOther = await openMenus();
+      await o.page.keyboard.press('Escape');
+      check(scope, '"Mehr" opens, and closes on Escape, on a click outside, and when "Herunterladen" opens',
+        opened === 'more-wrap' && afterEscape === '' && afterOutside === '' && afterOther === 'download-wrap', { opened, afterEscape, afterOutside, afterOther });
+      check(scope, 'still in edit mode', !(await o.page.evaluate(() => document.body.classList.contains('mode-view'))));
+      const title = () => o.page.evaluate(() => document.getElementById('doc-title').textContent);
+      const shownTitle = await title();
+      const row = () => o.page.evaluate(() => {
+        const shown = [...document.querySelectorAll('header > *, #header-actions > *')].filter(e => e.id !== 'header-actions' && e.getClientRects().length);
+        const boxes = shown.map(e => e.getBoundingClientRect());
+        const middles = boxes.map(r => r.top + r.height / 2);
+        const t = document.getElementById('doc-title');
+        return { spread: Math.max(...middles) - Math.min(...middles), tallest: Math.max(...[...document.querySelectorAll('header button')].filter(b => b.getClientRects().length && !b.closest('.menu')).map(b => b.getBoundingClientRect().height)),
+                 right: Math.max(...boxes.map(r => r.right)), width: innerWidth, titleCut: t.scrollWidth > t.clientWidth };
+      });
+      const oneRow = r => r.spread <= 2 && r.tallest <= 40 && r.right <= r.width;
+      for (const width of [1440, 1024]){
+        await o.page.setViewportSize({ width, height: 800 });
+        const r = await row();
+        check(scope, 'at ' + width + ' px the header is one row, no button taller than one line', oneRow(r), r);
+        if (width === 1440){
+          const layout = await o.page.evaluate(() => {
+            const left = id => document.getElementById(id).getBoundingClientRect().left;
+            const bg = el => getComputedStyle(el).backgroundColor, main = bg(document.getElementById('save-btn'));
+            const coloured = [...document.querySelectorAll('header button')].filter(b => b.getClientRects().length && !b.closest('.menu') && bg(b) === main).map(b => b.id);
+            return { order: ['view-btn', 'save-btn', 'download-btn', 'more-btn'].map(left),
+                     titleAbove: document.getElementById('doc-title').getBoundingClientRect().bottom <= document.getElementById('dirty-badge').getBoundingClientRect().top,
+                     coloured, renderInPreviewHead: !!document.querySelector('.pane-preview .pane-header #render-btn') };
+          });
+          check(scope, 'at 1440 px: the order of Abb. 3, the title above the state line, one coloured action, "Aktualisieren" in the preview\'s head',
+            layout.order.every((x, i, a) => i === 0 || a[i - 1] < x) && layout.titleAbove && layout.coloured.join() === 'save-btn' && layout.renderInPreviewHead, layout);
+        }
+      }
+      await o.page.fill('#source', '# ' + 'Ein sehr langer Titel des Dokuments, der in der Kopfleiste nicht ganz Platz hat '.repeat(2).slice(0, 120) + '\n');
+      const long = await row();
+      check(scope, 'at 1024 px with a title of 120 characters: still one row, the title cut', oneRow(long) && long.titleCut, long);
+      await o.page.fill('#source', 'Text ohne Überschrift.\n');
+      check(scope, 'the header names the document, "Ohne Titel" without a heading', shownTitle === 'Willkommen bei dokufix' && (await title()) === 'Ohne Titel', { shownTitle });
+      check(scope, 'no page error', o.pageErrors.length === 0, o.pageErrors.join(' | '));
+      await o.context.close();
+    });
+
     // ----- 5. a pass throws (the copy with two passes more)
     await attempt(name + ' a pass throws', async () => {
       const scope = name + ' a pass throws';
@@ -1432,7 +1527,7 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
         await o.page.click('#download-btn');
         await Promise.all([
           o.page.waitForEvent('dialog', { timeout: 60000 }),
-          o.page.click('button[data-download="' + v.download + '"]'),
+          o.page.click('.menu button[data-download="' + v.download + '"]'),
         ]);
         await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
         await o.page.waitForTimeout(QUIET_WINDOW);   // a download that started after all would show up by now
@@ -1441,7 +1536,7 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
           said.length === 1 && said[0].type === 'alert' && said[0].message.includes('Der Download ist fehlgeschlagen') && said[0].message.includes(EXPORT_STEP_MESSAGE), said);
         check(scope, 'no download starts', o.downloads.length === 0, o.downloads);
         check(scope, 'the download buttons are enabled again', await o.page.evaluate(() => document.querySelectorAll('button[data-download]:disabled').length === 0
-          && document.querySelectorAll('button[data-download]').length === 4));
+          && document.querySelectorAll('.menu button[data-download]').length === 4));
       }
       const scope = name + ' an export step throws';
       check(scope, 'the error is on the console, once per download', o.consoleErrors.filter(e => e.includes('Download failed')).length === READONLY.length, o.consoleErrors.join(' | ').slice(0, 400) || 'nothing logged');

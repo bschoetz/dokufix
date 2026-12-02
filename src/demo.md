@@ -23,6 +23,8 @@ Manchmal sollen Empfänger gar nichts ändern können — bei einer veröffentli
 
 Der Reiter des Browsers trägt den Titel des Dokuments, dann den Namen der Datei: „dokufix“, in einer Datei mit eigenem Erscheinungsbild den Namen des Kunden. Ein „●“ davor heißt, dass der Text von der Datei abweicht; ohne Überschrift steht dort nur der Name. Eine Datei „Mit Editor“ braucht beim Öffnen Internet: Ohne Netz zeigt die Vorschau nur eine Warnung, die das sagt und für das Lesen ohne Internet die Fassung „Nur lesen“ nennt.
 
+In der Bearbeitungsansicht steht oben links der Titel des Dokuments, darunter, ob der Text noch der in der Datei ist, daneben die Version. Rechts: „Lesen →“, dann die eine farbige Aktion „Als Datei sichern“, die eine neue Datei mit Editor herunterlädt, wie „Mit Editor“ unter „Herunterladen ▾“; die geöffnete Datei bleibt, wie sie ist. „Mehr ▾“ hält „Überschriften nummerieren“ und „Demo zurücksetzen“. „Aktualisieren“ im Kopf der Vorschau rendert neu, wie Strg + Eingabe.
+
 [[toc]]
 
 ## Was Sie in diesem Dokument sehen
@@ -514,7 +516,7 @@ Probieren Sie es aus: Klicken Sie oben rechts auf **„Editor ↩"**, ändern Si
 
 [^version]: Jede Speicherung „Mit Editor“ wird eine neue Version mit Datum und Beschreibung, zuletzt `🟢 gespeichert`. Das Abzeichen `v1`, `v2` … in der Werkzeugleiste öffnet die Liste aller Versionen.
 
-[^tasten]: Auf dem Mac ist es Cmd + Eingabe. Gerendert wird auch über den Knopf „Rendern“ in der Werkzeugleiste; erst danach zeigen Vorschau, Inhaltsverzeichnis und Schiene den neuen Stand.
+[^tasten]: Auf dem Mac ist es Cmd + Eingabe. Gerendert wird auch über den Knopf „Aktualisieren (Strg+Enter)“ im Kopf der Vorschau; erst danach zeigen Vorschau, Inhaltsverzeichnis und Schiene den neuen Stand.
 
 [^ort]: Dieselbe Fußnote steht in einer Karte und in einem Hinweis.
 

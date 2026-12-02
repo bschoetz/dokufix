@@ -96,6 +96,9 @@ export async function downloadWithEditor(){
     // And the badge: the saved file opens clean, so it says so.
     const badgeClone = docClone.querySelector('#dirty-badge');
     if (badgeClone) badgeClone.textContent = CLEAN_BADGE_TEXT;
+    // The document's title in the header is written on load, empty as built.
+    const docTitleClone = docClone.querySelector('#doc-title');
+    if (docTitleClone){ docTitleClone.textContent = ''; docTitleClone.removeAttribute('title'); }
     // Make sure the downloaded file opens in view mode by default (the receiver should see the document)
     docClone.querySelector('body')?.classList.add('mode-view');
     // Empty the rendered preview — receiver's render() runs on load and re-renders fresh.

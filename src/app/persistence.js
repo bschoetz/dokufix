@@ -293,6 +293,7 @@ export function registerVersionDialog(){
 // file's <title> ("dokufix", or a theme's name), which "Mit Editor" saves.
 export const baseTitle = document.title;
 const dirtyBadgeEl = document.getElementById('dirty-badge');
+const docTitleEl = document.getElementById('doc-title');
 // What the badge says when nothing changed: the text it has in src/index.html.
 // "Mit Editor" writes it into the saved file, which opens clean.
 export const CLEAN_BADGE_TEXT = 'wie in Datei';
@@ -302,6 +303,8 @@ export function updateDirtyState(){
   const title = deriveDocTitle(sourceEl.value, '');
   document.title = (dirty ? '● ' : '') + (title ? title + ' – ' : '') + baseTitle;
   if (dirtyBadgeEl) dirtyBadgeEl.textContent = dirty ? 'geändert' : CLEAN_BADGE_TEXT;
+  // The header names the document; the tab keeps the bare name without a title (7.1).
+  if (docTitleEl){ docTitleEl.textContent = title || 'Ohne Titel'; docTitleEl.title = title; }
 }
 
 // Loading the file's document is async (its block may need decompression). See the async init in src/app.js.

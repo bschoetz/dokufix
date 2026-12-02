@@ -5,7 +5,7 @@ import { persistDoc, scheduleSave, updateDirtyState } from './persistence.js';
 import { render } from './render.js';
 import { TRANSIENT_ATTR } from './transient.js';
 
-// --- Render button and typing ----------------------------------
+// --- "Aktualisieren" in the preview's head, and typing -----------
 export function registerEditorInput(){
   btnEl.addEventListener('click', render);
 
@@ -32,12 +32,13 @@ export function registerReset(){
 }
 
 // --- Gliederungsnummerierung (Heading numbering) ----------------
+// "Überschriften nummerieren" in "Mehr", a checkbox item: aria-checked, and
+// app.css shows its check mark.
 const NUMBERING_KEY = 'dokufix-poc-numbering';
 const numberingBtn  = document.getElementById('numbering-btn');
 function applyNumbering(on){
   document.body.classList.toggle('numbered', on);
-  numberingBtn.classList.toggle('toggle-on', on);
-  numberingBtn.setAttribute('aria-pressed', String(on));
+  numberingBtn.setAttribute('aria-checked', String(on));
   try { localStorage.setItem(NUMBERING_KEY, on ? '1' : '0'); } catch(e){}
 }
 export function registerNumbering(){
