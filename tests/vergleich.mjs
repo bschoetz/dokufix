@@ -14,6 +14,8 @@
 //   --file <file>      the file under test (default: ../dist/dokufix.html); --poc is an alias
 //   --doc <file>       the Markdown to build from (default: referenz.md)
 //   --demo             build from the built-in demo text instead of --doc
+//   --brand <name>     the name the tab ends in (default: dokufix): with the demo text open it reads
+//                      "Willkommen bei dokufix – <name>"; a themed file ends in its theme's name
 //   --strict           exit 1 when --compare finds any differing pixel
 //
 // Exit code 1 when an assertion fails (epic 1 behaviour, callouts, status chips,
@@ -100,7 +102,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-// The list behind the link "license information": what the view has to name.
+// The list behind the link "Lizenzhinweise": what the view has to name.
 // tests/licences.test.mjs checks the list itself; this run checks that every
 // variant shows it.
 import { NOTICES, LICENCE_TEXTS, LICENCES_LINK_TEXT } from '../src/app/licences.js';
@@ -146,12 +148,12 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 // ---------- arguments ----------
 function parseArgs(argv){
-  const a = { browser: 'all', file: path.resolve(here, '../dist/dokufix.html'), doc: path.join(here, 'referenz.md'), demo: false, strict: false };
+  const a = { browser: 'all', file: path.resolve(here, '../dist/dokufix.html'), doc: path.join(here, 'referenz.md'), demo: false, strict: false, brand: 'dokufix' };
   for (let i = 0; i < argv.length; i++){
     const k = argv[i];
     if (k === '--demo') a.demo = true;
     else if (k === '--strict') a.strict = true;
-    else if (['--out', '--compare', '--browser', '--file', '--poc', '--doc'].includes(k)){
+    else if (['--out', '--compare', '--browser', '--file', '--poc', '--doc', '--brand'].includes(k)){
       if (argv[i + 1] === undefined) throw new Error(k + ' needs a value');
       a[k === '--poc' ? 'file' : k.slice(2)] = argv[++i];
     }
@@ -309,7 +311,7 @@ const WIDE_COLUMNS = 7;
 const FOOTNOTE_WIDTH = 900;
 const PREVIEWS_OUT = '.dokufix-fn-preview{display:none !important}';
 
-// The link "license information" (story 2.18). Every text its view has to show:
+// The link "Lizenzhinweise" (story 2.18). Every text its view has to show:
 // per entry its name, version, the title of its licence and its copyright
 // lines, and each licence text.
 const LICENCE_TEXTS_SHOWN = [
@@ -850,6 +852,9 @@ async function buildExports(browser, opts, md, dir, check){
   // last step of init: with the rail filled, init is done and nothing is still
   // rendering. Wait for that before touching the source.
   await page.waitForFunction(() => !!document.querySelector('#dokufix-rail.has-items'), null, { timeout: 90000 });
+  // The tab: the demo text's title, an en dash, the file's name (story 7.1).
+  const tab = await page.title(), wantTab = 'Willkommen bei dokufix – ' + opts.brand;
+  check('the tab reads "' + wantTab + '" with the demo text open', tab === wantTab, JSON.stringify(tab));
 
   if (md !== null){
     // The page is in view mode and its toolbar hidden, so "Rendern" is pressed
@@ -1026,7 +1031,7 @@ async function enterStates(page, browserName){
   await frames(page);
 }
 
-// ---------- the link "license information" ----------
+// ---------- the link "Lizenzhinweise" ----------
 // What a page shows of the link and its view, and where the document stands.
 // The element is a <details>: the link is its summary, the view its content.
 // An editor file has two, one in the toolbar and one in <body> for read mode;
@@ -5714,7 +5719,7 @@ async function assertVariant(browser, file, key, exp, results, label){
         asItIs.equals(forcedOut) && !asItIs.equals(forcedIn),
         'as it is = forced out of the count: ' + asItIs.equals(forcedOut) + '; as it is = forced into it: ' + asItIs.equals(forcedIn));
     }
-    // --- the link "license information" and its view (story 2.18)
+    // --- the link "Lizenzhinweise" and its view (story 2.18)
     await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); window.scrollTo(0, 0); });
     const lf = await licenceFacts(page);
     const wantWhere = READONLY.has(key)
@@ -5938,7 +5943,7 @@ async function runBrowser(name, opts, md){
               const want = width >= 1500 ? 'block' : 'none';
               makeChecker(results, name + ' ' + v.key)('rail is ' + want + ' at ' + width + ' px',
                 rail && rail.display === want && rail.links > 0, JSON.stringify(rail));
-              // The link "license information", where the screenshot shows it.
+              // The link "Lizenzhinweise", where the screenshot shows it.
               const misplaced = licencePlaceProblems(await licenceFacts(page), v.key, width);
               makeChecker(results, name + ' ' + v.key)('licence link at ' + width + ' px: visible, reads "' + LICENCES_LINK_TEXT + '", above the document, at the right edge of the text column',
                 misplaced.length === 0, misplaced.join('; '));

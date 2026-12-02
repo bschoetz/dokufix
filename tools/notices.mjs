@@ -52,7 +52,7 @@ export function notices(){
       'Tools that only run for the build or the tests (esbuild, ESLint, Playwright, linkedom, bpmnlint, bpmn-moddle) are in no file and are not listed.',
     'Written by `node tools/notices.mjs` from `src/app/licences.js` and `' + AUTO_LAYOUT + '`; `npm run check` fails when it is out of date.',
     '## dokufix\n\n`dist/dokufix.html`, `dist/dokufix-showcase.html` and every file they save or export. ' +
-      'Each of these files shows the same list behind its link "license information".',
+      'Each of these files shows the same list behind its link "Lizenzhinweise".',
     table(['Component', 'Version', 'Licence', 'Copyright', 'How'], product),
     '## BPMN tool pages\n\n`dist/bpmn-assistant.html`, `dist/bpmn-layout-werkbank.html` and `dist/bpmn-layouter-audi.html`. ' +
       'Their code is embedded, so the pages work offline. The bundle of bpmn-auto-layout carries its licence texts in `' + AUTO_LAYOUT + '`.',

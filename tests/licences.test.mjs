@@ -3,7 +3,7 @@
 //   npm test          (node --test tests/*.test.mjs)
 //
 // src/app/licences.js is a module of pure logic, so this file imports it as it
-// is. It holds the one list of notices behind the link "license information":
+// is. It holds the one list of notices behind the link "Lizenzhinweise":
 // what a dokufix file loads or carries, in which version, under which licence,
 // with which copyright lines. The cases:
 //
@@ -284,7 +284,7 @@ test('the markup is one closed <details> whose summary is the link', () => {
   const html = licencesHtml();
   assert.ok(html.startsWith('<details class="' + LICENCES_CLASS + '"><summary>' + LICENCES_LINK_TEXT + '</summary>'), html.slice(0, 80));
   assert.ok(html.endsWith('</div></details>'));
-  assert.equal(LICENCES_LINK_TEXT, 'license information');
+  assert.equal(LICENCES_LINK_TEXT, 'Lizenzhinweise');
   const body = parsed(html);
   assert.equal(body.children.length, 1, 'one element');
   const details = body.firstElementChild;
@@ -292,7 +292,7 @@ test('the markup is one closed <details> whose summary is the link', () => {
   assert.equal(details.hasAttribute('open'), false, 'closed');
   assert.deepEqual(Array.from(details.attributes).map(a => a.name), ['class'], 'no attribute but its class: not open, not marked transient');
   assert.deepEqual(Array.from(details.children).map(k => k.tagName + (k.className ? '.' + k.className : '')), ['SUMMARY', 'DIV.dokufix-licences-view']);
-  assert.equal(details.firstElementChild.textContent, 'license information');
+  assert.equal(details.firstElementChild.textContent, 'Lizenzhinweise');
 });
 
 test('the markup has no <script>, no style and no handler', () => {

@@ -10,7 +10,7 @@ import { assignHeadingIds, processInlineToc, attachTocClicks } from './toc.js';
 import { attachFootnotePreviews, linkFootnoteReturnPaths } from './footnotes.js';
 import { buildRail } from './rail.js';
 import { runPasses } from './passes.js';
-import { buildWarning, errorMessage } from './warning.js';
+import { buildWarning, errorMessage, OFFLINE_TEXT } from './warning.js';
 import { TRANSIENT_ATTR } from './transient.js';
 import { renderDiagrams } from './diagrams.js';
 import { noteDuplicateDefinitions } from './definitions.js';
@@ -106,6 +106,13 @@ async function renderOnce(signal) {
     const source = sourceEl.value, parts = readParts(source), partToken = ++renders;
     const markdown = partsMarkdown(source, parts, partToken);
     let html;
+    // A file with the editor opened without a network has no marked (its
+    // script tag failed): say what that means, not "marked is not defined".
+    if (typeof marked === 'undefined'){
+      console.error('Markdown error: marked was not loaded');
+      previewEl.replaceChildren(buildWarning(document, OFFLINE_TEXT));
+      return;
+    }
     try {
       html = marked.parse(markdown, { gfm: true, breaks: false });
     } catch (err) {

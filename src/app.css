@@ -218,12 +218,6 @@
   .menu button+button{border-top:1px solid var(--dokufix-chrome-divider) !important}
   .menu .m-title{font-size:14px;font-weight:700;letter-spacing:-0.005em;color:var(--dokufix-on-chrome)}
   .menu .m-sub{font-size:12px;color:var(--dokufix-on-chrome-faint);font-weight:400;line-height:1.4}
-  .menu .m-title .badge{
-    display:inline-block;background:var(--dokufix-accent);color:var(--dokufix-on-accent);
-    font-size:9px;font-weight:800;letter-spacing:0.06em;
-    padding:1px 6px;border-radius:2px;margin-left:6px;
-    vertical-align:1px;
-  }
   .layout{
     flex:1;
     display:grid;
@@ -429,7 +423,7 @@
     }
   }
 
-  /* ---------- "license information" ----------
+  /* ---------- "Lizenzhinweise" ----------
      The link and its view (src/app/licences.js). It belongs to the page's
      frame, not to the document, so its styles are here and, for the read-only
      exports, once more in READONLY_FRAME_CSS (src/app/downloads/export-body.js):

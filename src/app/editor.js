@@ -94,7 +94,7 @@ export const readModeStep = {
   },
 };
 
-// "license information": the link and its view (licences.js). It is frame, not
+// "Lizenzhinweise": the link and its view (licences.js). It is frame, not
 // document, so it stands twice: in the toolbar, as the first of the actions,
 // and in the page itself for read mode, where the toolbar is hidden. Both are
 // made here, at load, and marked transient: a saved file takes neither along,

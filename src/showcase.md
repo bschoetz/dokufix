@@ -51,9 +51,9 @@ Ein Code-Span, der mit einem Farbpunkt beginnt, wird zu einem Status-Chip: `🟢
 
 <!-- dokufix: cards -->
 - **Mit Editor** Die Datei bleibt bearbeitbar. Wer sie bekommt, schreibt sie fort.
-- **Offen** Ein reines Lesedokument ohne ein einziges Skript.
-- **Schlank** Der Text steht lesbar in der Datei, die Diagramme sind gepackt.
-- **Kompakt** Alles ist gepackt: die kleinste Datei.
+- **Nur lesen** Ein reines Lesedokument ohne ein einziges Skript.
+- **Nur lesen, schlank** Der Text steht lesbar in der Datei, die Diagramme sind gepackt.
+- **Nur lesen, kompakt** Alles ist gepackt: die kleinste Datei.
 
 Die Markierung `<!-- dokufix: cards -->` über einer Aufzählung macht aus ihren Einträgen Karten. Auf GitHub bleibt sie unsichtbar, und die Liste ist eine Liste.
 

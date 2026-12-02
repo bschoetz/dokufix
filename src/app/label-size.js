@@ -51,7 +51,7 @@
 // bpmn-js: the few constants and formulas taken from TextRenderer.js are under
 // the bpmn.io licence, Copyright (c) 2014-present Camunda Services GmbH, whose
 // text stands with the entry of bpmn-js in src/app/licences.js. Both notices
-// are on the list behind the link "license information" of every dokufix file.
+// are on the list behind the link "Lizenzhinweise" of every dokufix file.
 //
 // Pure logic: no page, no library, no import. tests/label-size.test.mjs runs
 // it in Node.

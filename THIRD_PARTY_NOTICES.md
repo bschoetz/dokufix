@@ -6,7 +6,7 @@ Written by `node tools/notices.mjs` from `src/app/licences.js` and `tools/bpmn-a
 
 ## dokufix
 
-`dist/dokufix.html`, `dist/dokufix-showcase.html` and every file they save or export. Each of these files shows the same list behind its link "license information".
+`dist/dokufix.html`, `dist/dokufix-showcase.html` and every file they save or export. Each of these files shows the same list behind its link "Lizenzhinweise".
 
 | Component | Version | Licence | Copyright | How |
 | --- | --- | --- | --- | --- |

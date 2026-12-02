@@ -4,6 +4,7 @@ import { fallbackUuidFromLocation } from './document.js';
 import { sourceEl } from './dom.js';
 import { state } from './state.js';
 import { escapeHtml } from './html.js';
+import { deriveDocTitle } from './frontmatter.js';
 
 // --- Browser-side persistence (IndexedDB) ---------------------
 // One record per dokufix file lives in IDB under its UUID, in store 'docs':
@@ -288,6 +289,8 @@ export function registerVersionDialog(){
 // into this HTML file (#dokufix-source, or the demo text for a fresh dokufix file).
 // "dirty" means: the user has unsaved changes relative to the file on disk.
 // A "Mit Editor"-Download resets the baseline to the new saved content.
+// The tab: "● " when dirty, the document's title, then the bare name of the
+// file's <title> ("dokufix", or a theme's name), which "Mit Editor" saves.
 export const baseTitle = document.title;
 const dirtyBadgeEl = document.getElementById('dirty-badge');
 // What the badge says when nothing changed: the text it has in src/index.html.
@@ -296,7 +299,8 @@ export const CLEAN_BADGE_TEXT = 'wie in Datei';
 export function updateDirtyState(){
   const dirty = sourceEl.value !== state.cleanBaseline;
   document.body.classList.toggle('is-dirty', dirty);
-  document.title = (dirty ? '● ' : '') + baseTitle;
+  const title = deriveDocTitle(sourceEl.value, '');
+  document.title = (dirty ? '● ' : '') + (title ? title + ' – ' : '') + baseTitle;
   if (dirtyBadgeEl) dirtyBadgeEl.textContent = dirty ? 'geändert' : CLEAN_BADGE_TEXT;
 }
 

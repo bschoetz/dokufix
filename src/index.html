@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>dokufix — PoC</title>
+<title>dokufix</title>
 <style id="dokufix-doc-css">
 {{slot:doc.css}}
 </style>
@@ -15,7 +15,6 @@
 
 <header>
   <h1>dokufix</h1>
-  <span class="tag">PoC</span>
   <span id="dirty-badge" class="dirty-badge" aria-live="polite" title="Vergleicht den aktuellen Editor-Inhalt mit dem, was zuletzt in dieser Datei gespeichert wurde">wie in Datei</span>
   <button id="version-btn" class="version-badge" type="button" title="Versionsverlauf anzeigen">v0</button>
   <span class="hint"><kbd>Strg</kbd>+<kbd>Enter</kbd> rendert</span>
@@ -30,30 +29,30 @@
       <div class="menu" role="menu" aria-label="Download-Optionen">
         <button type="button" data-download="full" role="menuitem">
           <span class="m-title">Mit Editor</span>
-          <span class="m-sub">Vollständige dokufix-Datei. Quelltext ist gzip-komprimiert eingebettet. Empfänger kann lesen, editieren und neu speichern.</span>
+          <span class="m-sub">Der Empfänger kann lesen, ändern und neu speichern. Braucht beim Öffnen Internet.</span>
         </button>
         <button type="button" data-download="readonly-open" role="menuitem">
-          <span class="m-title">Ohne Editor — offen <span class="badge">PUR</span></span>
-          <span class="m-sub">Reines Lesedokument, kein JavaScript. Maximale Portabilität, im Texteditor lesbar.</span>
+          <span class="m-title">Nur lesen</span>
+          <span class="m-sub">Der Empfänger kann lesen, nicht ändern. Läuft ohne Internet und ohne Skript; die Suche fehlt.</span>
         </button>
         <button type="button" data-download="readonly-slim" role="menuitem">
-          <span class="m-title">Ohne Editor — schlank <span class="badge">SVG-GZ</span></span>
-          <span class="m-sub">Text als Klartext (grep-bar, im Editor lesbar), nur die Diagramme sind einzeln gzip-komprimiert. Ohne JavaScript bleibt der Text lesbar, Diagramme fehlen.</span>
+          <span class="m-title">Nur lesen, schlank</span>
+          <span class="m-sub">Wie „Nur lesen“, mit Suche. Der Text steht lesbar in der Datei; Diagramme und Suche brauchen ein Skript.</span>
         </button>
         <button type="button" data-download="readonly-compact" role="menuitem">
-          <span class="m-title">Ohne Editor — kompakt <span class="badge">GZ</span></span>
-          <span class="m-sub">Lesedokument, alles gzip-komprimiert. Maximal klein; benötigt JavaScript zum Entpacken.</span>
+          <span class="m-title">Nur lesen, kompakt</span>
+          <span class="m-sub">Die kleinste Datei, mit Suche. Alles ist gepackt und braucht ein Skript zum Öffnen.</span>
         </button>
       </div>
     </span>
-    <button id="view-btn" class="ghost" type="button" title="Pure View ohne Editor-Chrome">Lesen →</button>
+    <button id="view-btn" class="ghost" type="button" title="So sieht der Empfänger das Dokument">Lesen →</button>
   </div>
 </header>
 
 <main class="layout">
   <section class="pane pane-source">
     <div class="pane-header">
-      <span>Quelle · Markdown + Mermaid</span>
+      <span>Quelle · Markdown</span>
       <button id="img-btn" type="button" class="img-btn" title="Bild einfügen — oder per Drag &amp; Drop / Strg+V hineinpasten">+ Bild</button>
       <input id="img-input" type="file" accept="image/*" multiple hidden>
     </div>
@@ -61,7 +60,7 @@
     <div class="drop-overlay" id="drop-overlay" aria-hidden="true">Bild fallenlassen</div>
   </section>
   <section class="pane pane-preview">
-    <div class="pane-header">Vorschau · gelayoutetes Dokument</div>
+    <div class="pane-header">Vorschau</div>
     <article id="preview" class="dokufix-doc"></article>
   </section>
 </main>

@@ -21,6 +21,8 @@ Oben rechts gibt es einen einzigen kleinen Button: **„Editor ↩"**. Ein Klick
 
 Manchmal sollen Empfänger gar nichts ändern können — bei einer veröffentlichten Richtlinie, einem Audit-Bericht, einer finalen Fassung. Dafür gibt es die **Auslieferung ohne Editor**: das Dokument bleibt lesbar, der Bearbeitungs-Modus fehlt komplett. Wird später doch eine Aktualisierung nötig, lässt sich der Inhalt jederzeit wieder in einen dokufix-Editor laden und weiterbearbeiten. Sie entscheiden bei jeder Auslieferung neu, ob das Dokument *gelesen* oder auch *fortgeschrieben* werden darf.
 
+Der Reiter des Browsers trägt den Titel des Dokuments, dann den Namen der Datei: „dokufix“, in einer Datei mit eigenem Erscheinungsbild den Namen des Kunden. Ein „●“ davor heißt, dass der Text von der Datei abweicht; ohne Überschrift steht dort nur der Name. Eine Datei „Mit Editor“ braucht beim Öffnen Internet: Ohne Netz zeigt die Vorschau nur eine Warnung, die das sagt und für das Lesen ohne Internet die Fassung „Nur lesen“ nennt.
+
 [[toc]]
 
 ## Was Sie in diesem Dokument sehen
@@ -38,7 +40,7 @@ Manchmal sollen Empfänger gar nichts ändern können — bei einer veröffentli
 - Teile mit eigenem Metadaten-Kopf
 - eine Suche über das ganze Dokument
 
-Im Lesemodus öffnet die Taste `/` eine Suche, ebenso ein Klick auf die Lupe oben rechts; die Suche listet jede Stelle eines Begriffs mit einer Vorschau auf; ein Klick auf eine Stelle führt dorthin. Solange die Suche offen ist, steht jeder Treffer auch im Text gelb hinterlegt. Auch jede Zeile einer Tabelle ist eine Stelle; ihr Ergebnis beginnt mit „Tabelle:“, und eine Zeile, die ein Filter der Tabelle gerade ausblendet, ist mit „(ausgeblendet)“ markiert. Die Stellen stehen nach Abschnitten geordnet unter ihren Überschriften, und beim Blättern durch die Liste bleibt die Überschrift des Abschnitts oben stehen. Unter dem Suchfeld stehen zwei Schalter: „Groß- und Kleinschreibung beachten“ und „Leerzeichen, Bindestriche und Punkte ignorieren“; mit dem zweiten findet statuschip auch jeden Status-Chip. Ein Begriff braucht drei Buchstaben oder Ziffern; kürzer geht es mit einem anderen Zeichen wie # oder einem Emoji, und ae, oe, ue und ss werden immer gesucht, wie in Goethe. Das „×“ oder Escape schließt sie; im Editor und in einer Datei mit Editor verlässt erst das nächste Escape den Lesemodus. Die Suche gibt es auch in den Fassungen „schlank“ und „kompakt“; dort öffnen `/` und die Lupe sie ebenso.
+Im Lesemodus öffnet die Taste `/` eine Suche, ebenso ein Klick auf die Lupe oben rechts; die Suche listet jede Stelle eines Begriffs mit einer Vorschau auf; ein Klick auf eine Stelle führt dorthin. Solange die Suche offen ist, steht jeder Treffer auch im Text gelb hinterlegt. Auch jede Zeile einer Tabelle ist eine Stelle; ihr Ergebnis beginnt mit „Tabelle:“, und eine Zeile, die ein Filter der Tabelle gerade ausblendet, ist mit „(ausgeblendet)“ markiert. Die Stellen stehen nach Abschnitten geordnet unter ihren Überschriften, und beim Blättern durch die Liste bleibt die Überschrift des Abschnitts oben stehen. Unter dem Suchfeld stehen zwei Schalter: „Groß- und Kleinschreibung beachten“ und „Leerzeichen, Bindestriche und Punkte ignorieren“; mit dem zweiten findet statuschip auch jeden Status-Chip. Ein Begriff braucht drei Buchstaben oder Ziffern; kürzer geht es mit einem anderen Zeichen wie # oder einem Emoji, und ae, oe, ue und ss werden immer gesucht, wie in Goethe. Das „×“ oder Escape schließt sie; im Editor und in einer Datei mit Editor verlässt erst das nächste Escape den Lesemodus. Die Suche gibt es auch in den Fassungen „Nur lesen, schlank“ und „Nur lesen, kompakt“; dort öffnen `/` und die Lupe sie ebenso.
 
 ## Wie das hier zusammenspielt
 
@@ -52,9 +54,9 @@ flowchart LR
     E --> F{{Eine Datei}}
 ```
 
-Ein Klick auf ein Diagramm zeigt es groß über dem ganzen Fenster, eingepasst oder in 100, 150 und 200 %, und „Schließen“ oder ein zweiter Klick schließt es wieder, in jeder Fassung, auch in der offenen ohne Skript; wo ein Skript läuft, schließt es auch Escape, und `+` und `-` wechseln die Stufe. Ein BPMN-Diagramm zeigt die große Ansicht im Editor und in der Datei mit Editor im Viewer von bpmn.io: Strg + Mausrad zoomt, Ziehen verschiebt, auf dem Handy verschiebt ein Finger und zwei Finger zoomen, das Logo von bpmn.io steht unten rechts, und ein Klick auf das Diagramm schließt es dort nicht.
+Ein Klick auf ein Diagramm zeigt es groß über dem ganzen Fenster, eingepasst oder in 100, 150 und 200 %, und „Schließen“ oder ein zweiter Klick schließt es wieder, in jeder Fassung, auch in „Nur lesen“ ohne Skript; wo ein Skript läuft, schließt es auch Escape, und `+` und `-` wechseln die Stufe. Ein BPMN-Diagramm zeigt die große Ansicht im Editor und in der Datei mit Editor im Viewer von bpmn.io: Strg + Mausrad zoomt, Ziehen verschiebt, auf dem Handy verschiebt ein Finger und zwei Finger zoomen, das Logo von bpmn.io steht unten rechts, und ein Klick auf das Diagramm schließt es dort nicht.
 
-Unter jedem Diagramm stehen zwei kleine Knöpfe zum Herunterladen. Der erste gibt die Quelle: `.mmd`, den Mermaid-Text, wie er im Block steht, für einen Mermaid-Editor, oder `.bpmn`, das XML, wie es gezeichnet wurde, samt Koordinaten, für ein BPMN-Werkzeug wie den Camunda Modeler. Er geht in jeder Fassung, auch ohne Skript. Der zweite, `.svg`, gibt das Bild, das Sie sehen, für ein anderes Dokument; ihn gibt es, wo ein Skript läuft: im Editor, in der Datei mit Editor und in den Fassungen „schlank“ und „kompakt“. Die Dateien heißen nach der Überschrift über dem Diagramm.
+Unter jedem Diagramm stehen zwei kleine Knöpfe zum Herunterladen. Der erste gibt die Quelle: `.mmd`, den Mermaid-Text, wie er im Block steht, für einen Mermaid-Editor, oder `.bpmn`, das XML, wie es gezeichnet wurde, samt Koordinaten, für ein BPMN-Werkzeug wie den Camunda Modeler. Er geht in jeder Fassung, auch ohne Skript. Der zweite, `.svg`, gibt das Bild, das Sie sehen, für ein anderes Dokument; ihn gibt es, wo ein Skript läuft: im Editor, in der Datei mit Editor und in den Fassungen „Nur lesen, schlank“ und „Nur lesen, kompakt“. Die Dateien heißen nach der Überschrift über dem Diagramm.
 
 ## Eine Tabelle
 
@@ -115,9 +117,9 @@ Eine Markierung über einer Aufzählung macht aus ihren Einträgen Karten. Der f
 
 <!-- dokufix: cards -->
 - **Mit Editor** Die Datei bleibt bearbeitbar. Wer sie bekommt, schreibt sie fort.
-- **Offen** Ein reines Lesedokument ohne ein einziges Skript.
-- **Schlank** Der Text steht lesbar in der Datei, die Diagramme sind gepackt.
-- **Kompakt** Alles ist gepackt: die kleinste Datei.
+- **Nur lesen** Ein reines Lesedokument ohne ein einziges Skript.
+- **Nur lesen, schlank** Der Text steht lesbar in der Datei, die Diagramme sind gepackt.
+- **Nur lesen, kompakt** Alles ist gepackt: die kleinste Datei.
 - Welche passt, entscheiden Sie bei jedem Download neu.
 
 Die Markierung ist ein Kommentar in der Zeile über der Liste: `<!-- dokufix: cards -->`. In einem Renderer, der HTML-Kommentare durchlässt, etwa auf GitHub, ist der Kommentar unsichtbar und die Liste eine Liste.
@@ -144,7 +146,7 @@ Eine Markierung, die nicht wirken kann, wird an ihrer Stelle zur Warnung, und di
 
 Eine Markierung über einer Tabelle nennt eine Spalte: `<!-- dokufix: facets Art -->`. Über der Tabelle steht dann für jeden Wert dieser Spalte ein Knopf. Wählen Sie einen, und die Tabelle zeigt nur die Zeilen mit diesem Wert; „Alle“ zeigt wieder alle. Das geht mit der Maus und mit den Pfeiltasten, und es braucht kein Skript: Der Filter arbeitet auch in der Nur-Lese-Fassung.
 
-Eine zweite Markierung gibt derselben Tabelle ein Suchfeld: `<!-- dokufix: filter "Baustein suchen …" -->`. Wer etwas eintippt, sieht nur die Zeilen, in denen der Text vorkommt; die Zahl daneben sagt, wie viele das sind. Suchfeld und Knöpfe wirken zusammen. Das Suchfeld braucht ein Skript: Es steht hier, in der Datei „Mit Editor“ und in den Fassungen „schlank“ und „kompakt“. Die offene Fassung ohne Skript (`-nur-lesen.dokufix.html`) zeigt die ganze Tabelle ohne Suchfeld, ebenso „schlank“, wenn der Browser keine Skripte ausführt, und auf Papier steht immer die ganze Tabelle.
+Eine zweite Markierung gibt derselben Tabelle ein Suchfeld: `<!-- dokufix: filter "Baustein suchen …" -->`. Wer etwas eintippt, sieht nur die Zeilen, in denen der Text vorkommt; die Zahl daneben sagt, wie viele das sind. Suchfeld und Knöpfe wirken zusammen. Das Suchfeld braucht ein Skript: Es steht hier, in der Datei „Mit Editor“ und in den Fassungen „Nur lesen, schlank“ und „Nur lesen, kompakt“. Die Fassung „Nur lesen“ ohne Skript (`-nur-lesen.dokufix.html`) zeigt die ganze Tabelle ohne Suchfeld, ebenso „Nur lesen, schlank“, wenn der Browser keine Skripte ausführt, und auf Papier steht immer die ganze Tabelle.
 
 <!-- dokufix: filter "Baustein suchen …" -->
 <!-- dokufix: facets Art -->
@@ -179,9 +181,9 @@ Eine Tabelle, die breiter ist als die Lesespalte, rollt für sich seitwärts. Di
 | Auslieferung | Dateiname endet auf | Weiterbearbeitung | Versionsgeschichte | Skriptabhängigkeit | Diagrammdarstellung | Größenordnung | Verwendungszweck |
 |---|---|---|---|---|---|---|---|
 | Mit Editor | `-editor.dokufix.html` | uneingeschränkt | vollständig | Bibliotheken aus dem Netz | beim Öffnen gezeichnet | am größten | Zusammenarbeit |
-| Offen | `-nur-lesen.dokufix.html` | ausgeschlossen | letzter Stand | keine | eingebettet | groß | Veröffentlichung, Langzeitablage |
-| Schlank | `-schlank.dokufix.html` | ausgeschlossen | letzter Stand | für Diagramme, Suche und Suchfelder | gepackt | mittel | Versand |
-| Kompakt | `-kompakt.dokufix.html` | ausgeschlossen | letzter Stand | für alles | gepackt | am kleinsten | Versand über schmale Leitungen |
+| Nur lesen | `-nur-lesen.dokufix.html` | ausgeschlossen | letzter Stand | keine | eingebettet | groß | Veröffentlichung, Langzeitablage |
+| Nur lesen, schlank | `-schlank.dokufix.html` | ausgeschlossen | letzter Stand | für Diagramme, Suche und Suchfelder | gepackt | mittel | Versand |
+| Nur lesen, kompakt | `-kompakt.dokufix.html` | ausgeschlossen | letzter Stand | für alles | gepackt | am kleinsten | Versand über schmale Leitungen |
 
 ## Bilder
 
@@ -332,7 +334,7 @@ function dokufix(md) {
 // Diese Zeile ist länger als die Spalte: Sie bricht um, ihre Fortsetzung steht ohne eigene Nummer unter ihrem Text, und nichts rollt seitlich.
 ```
 
-Jede Zeile trägt ihre Nummer, auch die leere Zeile 5; die Nummern werden weder markiert noch kopiert noch gefunden. Die Schaltfläche oben rechts kopiert den Code, wie er geschrieben ist, und zeigt zwei Sekunden lang ein Häkchen; in der offenen Fassung ohne Skript (`-nur-lesen.dokufix.html`) fehlt sie, Nummern und Umbruch bleiben.
+Jede Zeile trägt ihre Nummer, auch die leere Zeile 5; die Nummern werden weder markiert noch kopiert noch gefunden. Die Schaltfläche oben rechts kopiert den Code, wie er geschrieben ist, und zeigt zwei Sekunden lang ein Häkchen; in der Fassung „Nur lesen“ ohne Skript (`-nur-lesen.dokufix.html`) fehlt sie, Nummern und Umbruch bleiben.
 
 Ein Block `diff`: `+` blassgrün, `-` blassrot; Kopfzeilen `---`, `+++` und `@@` sowie unveränderte Zeilen bleiben ungefärbt.
 
@@ -461,7 +463,7 @@ Solange ein Diagramm groß offen ist, öffnet `/` keine Suche, und Escape schlie
 
 Öffnen Sie mit `/` die Suche und probieren Sie diese Fälle:
 
-- Die Lupe oben rechts öffnet die Suche ebenso, bei jeder Fensterbreite an derselben Stelle: im Editor und in der Fassung mit Editor links neben „Editor ↩“, in „schlank“ und „kompakt“ in der Ecke, auch wenn rechts das Inhaltsverzeichnis steht. Ein zweiter Klick bei offener Suche schließt sie nicht; Ihr Begriff bleibt stehen.
+- Die Lupe oben rechts öffnet die Suche ebenso, bei jeder Fensterbreite an derselben Stelle: im Editor und in der Fassung mit Editor links neben „Editor ↩“, in „Nur lesen, schlank“ und „Nur lesen, kompakt“ in der Ecke, auch wenn rechts das Inhaltsverzeichnis steht. Ein zweiter Klick bei offener Suche schließt sie nicht; Ihr Begriff bleibt stehen.
 - Auf einem schmalen Bildschirm, bis 820 px Breite, klappt ein Tipp auf ein Ergebnis die Suche zu einer Leiste am unteren Rand zusammen, und die Stelle steht frei darüber: „Stelle 2 von 7“, ‹ und › zur vorigen und zur nächsten Stelle, „Liste“ zurück zu Begriff und Ergebnissen, × schließt die Suche. Probieren Sie es in einem schmalen Fenster mit dem Begriff „Tabelle“: Auf der ersten Stelle ist ‹ ausgegraut, auf der letzten ›; „Liste“ zeigt die Liste, wo Sie sie verlassen haben; `/` oder die Lupe bringen sie ebenso zurück, mit dem Fokus im Suchfeld; Escape schließt die Suche auch zugeklappt. Ändern Sie, während die Leiste steht, den Filter einer Tabelle: Die Nummer folgt der Stelle; ist die Stelle aus der Liste verschwunden, steht dort nur noch die Zahl der Stellen, und › beginnt bei der ersten. Ziehen Sie das Fenster breiter als 820 px, kommt die ganze Liste zurück; im breiten Fenster bleibt die Liste nach einem Klick offen.
 - Ein Wort, das eine Hervorhebung teilt, ist ein Treffer: Leucht*turm*wärter. Suchen Sie danach; der Treffer ist am Stück gelb hinterlegt.
 - Mit dem Schalter „Leerzeichen, Bindestriche und Punkte ignorieren“ findet derselbe Begriff auch Leucht-Turm-Wärter in dieser Zeile. Ohne den Schalter findet er nur die Zeile davor.

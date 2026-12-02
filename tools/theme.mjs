@@ -174,7 +174,7 @@ export function readTheme(dir, docCss){
   return {
     id: t.id, name, tag: tag || '', css,
     meta: '<meta name="dokufix-theme" content="' + t.id + ' ' + hash + '">',
-    title: '<title>' + shownName + ' — dokufix</title>',
+    title: '<title>' + shownName + '</title>',
     header: '<h1>' + shownName + '</h1>\n  <span class="brand">dokufix</span>' + (shownTag ? '\n  <span class="tag">' + shownTag + '</span>' : ''),
     inherited: kinds.filter(k => !setKinds.has(k)),
   };
@@ -189,8 +189,8 @@ function shown(k){
 // The themed page from the page of src/index.html: title, meta, header.
 export function themeTemplate(template, theme){
   const swaps = [
-    ['<title>dokufix — PoC</title>', theme.title + '\n' + theme.meta],
-    ['<h1>dokufix</h1>\n  <span class="tag">PoC</span>', theme.header],
+    ['<title>dokufix</title>', theme.title + '\n' + theme.meta],
+    ['<h1>dokufix</h1>', theme.header],
   ];
   for (const [from, to] of swaps){
     const n = template.split(from).length - 1;

@@ -88,7 +88,7 @@
 //      switch for it
 //      After the save: the banner lies over the "Editor" button, its close
 //      button hides it, and the "Editor" button can then be clicked
-//   7. the view of the link "license information" open, in read mode and in
+//   7. the view of the link "Lizenzhinweise" open, in read mode and in
 //      the toolbar. Both elements are made by the script and marked transient,
 //      so the saved file has neither; opened, it makes them again, closed
 //   8. the search panel open in read mode, with a term and its results, the

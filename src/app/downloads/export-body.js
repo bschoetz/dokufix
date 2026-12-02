@@ -85,7 +85,7 @@ export async function markdownCarrier(variant, markdown){
 // "noscript p" is frame too: the kompakt export's "needs JavaScript" notice sits
 // outside the content container, and without this rule the rail beside it would
 // stand 17 px higher than it did when p{} was an unscoped rule.
-// The link "license information" with its view is frame as well (licences.js):
+// The link "Lizenzhinweise" with its view is frame as well (licences.js):
 // it stands outside the content container, placed against the page in the
 // empty top margin, at the right edge of the text column. <body> is not
 // positioned, on purpose: it would become the containing block of the footnote

@@ -30,7 +30,7 @@
 //   3. a transient element       elements marked data-dokufix-transient in
 //                                <head>, in <body> and inside the interface:
 //                                none is in the saved "Mit Editor" file. The
-//                                link "license information" is such an element,
+//                                link "Lizenzhinweise" is such an element,
 //                                twice; its views are open while the files are
 //                                written: the saved file has neither, and each
 //                                read-only export carries the element it writes
@@ -117,6 +117,14 @@
 //                                the export's and the render's, no warning is
 //                                put into the preview, not even for a moment,
 //                                and nothing is logged as an error
+//  17. the tab                   the demo text open: the tab reads "Willkommen
+//                                bei dokufix – dokufix"; one key typed: "● "
+//                                before it; a text whose only "# " line is in
+//                                a code block: "● dokufix" (story 7.1)
+//  18. no network                every request to the CDN fails: the preview
+//                                holds one warning, the text that the file
+//                                needs the internet, with no detail, and no
+//                                page error (story 7.1)
 //
 // and on a copy of src/ built with two passes more, as tests/speichern.mjs
 // builds a copy with another demo text (the product has no switch for this):
@@ -179,6 +187,7 @@ import { LAYOUT_NOTHING, layoutStrayText } from '../src/app/bpmn-layout.js';
 import { MERMAID_NO_LIBRARY } from '../src/app/diagrams.js';
 import { layoutTimeLimitText } from '../src/app/layout-client.js';
 import { LAYOUT_NOTICE_TEXT } from '../src/app/layout-notice.js';
+import { OFFLINE_TEXT } from '../src/app/warning.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -480,7 +489,8 @@ const READONLY = [
 // Opens a file in a context of its own, with what the console and the page
 // report as errors collected. ready: what to wait for.
 // options.withoutBpmn: the page's request for bpmn-js fails; withoutMermaid:
-// the page's request for Mermaid fails; withoutWorker: the page has no Worker.
+// the page's request for Mermaid fails; withoutWorker: the page has no Worker;
+// offline: every request to the CDN fails.
 // What the console says as info is kept as well (consoleInfo).
 async function open(browser, file, ready, options = {}){
   const context = await browser.newContext({ locale: 'de-DE', timezoneId: 'Europe/Berlin', viewport: { width: 1400, height: 1000 }, acceptDownloads: true });
@@ -490,6 +500,7 @@ async function open(browser, file, ready, options = {}){
   if (options.withoutBpmn) await page.route(url => /\/npm\/bpmn-js@/.test(String(url)), route => route.abort('failed'));
   if (options.withoutMermaid) await page.route(url => /\/npm\/mermaid@/.test(String(url)), route => route.abort('failed'));
   if (options.withoutWorker) await page.addInitScript(() => { delete window.Worker; });
+  if (options.offline) await page.route(url => String(url).includes('cdn.jsdelivr.net'), route => route.abort('failed'));
   const consoleErrors = [], consoleInfo = [], pageErrors = [], dialogs = [], downloads = [];
   page.on('pageerror', e => pageErrors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); if (m.type() === 'info') consoleInfo.push(m.text()); });
@@ -695,7 +706,7 @@ const facts = page => page.evaluate(() => {
     railLinks: rail ? rail.querySelectorAll('a').length : 0,
     railHasItems: !!rail && rail.classList.contains('has-items'),
     footer: !!document.querySelector('footer.dokufix-meta'),
-    // The link "license information" with its view: where each stands and whether it is open.
+    // The link "Lizenzhinweise" with its view: where each stands and whether it is open.
     licences: Array.from(document.querySelectorAll('details.dokufix-licences')).map(d => ({
       open: d.open, transient: d.hasAttribute('data-dokufix-transient'),
       firstInBody: d.parentElement === document.body && d === document.body.firstElementChild,
@@ -848,7 +859,7 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
         document.body.appendChild(make('i', 'durchlaeufe-nicht-markiert', false));
         return document.querySelectorAll('[data-dokufix-transient][id^="durchlaeufe-"]').length;
       });
-      // The page's own transient elements: the link "license information", in
+      // The page's own transient elements: the link "Lizenzhinweise", in
       // <body> for read mode and in the toolbar. Both views are opened, the
       // first while the page is still in read mode.
       await o.page.click('body > details.dokufix-licences > summary');
@@ -1354,6 +1365,33 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
       check(scope, 'the time limit is said in seconds', layoutTimeLimitText(SHORT_LIMIT) === 'Das Layout hat die Zeitgrenze von 0,3 s überschritten.');
       check(scope, 'the small one after it is drawn, by a worker made anew, and no notice is left', f.bpmn.join('|') === 'Klein true ' + credit && (await noticeNow(o.page)) === null && f.hosts === 0, { bpmn: f.bpmn, hosts: f.hosts });
       checkErrors(scope, o, ['BPMN error']);
+      await o.context.close();
+    });
+
+    // ----- 17. the tab
+    await attempt(name + ' the tab', async () => {
+      const scope = name + ' the tab';
+      const o = await open(browser, opts.file, editorReady);
+      check(scope, 'with the demo text open it reads the title and the name', (await o.page.title()) === 'Willkommen bei dokufix – dokufix', await o.page.title());
+      await editMode(o.page);
+      await o.page.focus('#source');
+      await o.page.keyboard.press('End');
+      await o.page.keyboard.type('x');
+      check(scope, 'one key typed: "● " before it', (await o.page.title()) === '● Willkommen bei dokufix – dokufix', await o.page.title());
+      await o.page.fill('#source', '```\n# kein Titel\n```\n\nText ohne Überschrift.\n');
+      check(scope, 'no heading outside code: the bare name', (await o.page.title()) === '● dokufix', await o.page.title());
+      check(scope, 'no page error', o.pageErrors.length === 0, o.pageErrors.join(' | '));
+      await o.context.close();
+    });
+
+    // ----- 18. no network
+    await attempt(name + ' no network', async () => {
+      const scope = name + ' no network';
+      const o = await open(browser, opts.file, () => !!document.querySelector('#preview .dokufix-warning'), { offline: true });
+      const f = await facts(o.page);
+      checkWarning(scope, f, [OFFLINE_TEXT], 'that the file needs the internet', STYLED_ONE_LINE);
+      check(scope, 'the warning is all the preview holds', f.children.join(' ') === 'div.dokufix-warning', f.children);
+      check(scope, 'no page error', o.pageErrors.length === 0, o.pageErrors.join(' | '));
       await o.context.close();
     });
 

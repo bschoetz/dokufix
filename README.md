@@ -19,9 +19,9 @@ Status: working prototype. The editor loads its libraries from a CDN at pinned v
   | Variant | Receiver can edit | Needs JavaScript |
   |---|---|---|
   | Mit Editor | yes, the file carries the editor and the history | yes |
-  | nur-lesen | no | no |
-  | schlank | no | for diagrams and search only |
-  | kompakt | no | yes |
+  | Nur lesen | no | no |
+  | Nur lesen, schlank | no | for diagrams and search only |
+  | Nur lesen, kompakt | no | yes |
 
   The files are named `<title>-editor.dokufix.html`, `<title>-nur-lesen.dokufix.html`, `<title>-schlank.dokufix.html` and `<title>-kompakt.dokufix.html`.
 

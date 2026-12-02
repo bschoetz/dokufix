@@ -33,13 +33,16 @@ import { prepareLibraries } from './cdn.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 
+// The example theme's name: its tab ends in it.
+const themeName = JSON.parse(fs.readFileSync(path.join(root, 'themes/beispiel/theme.json'), 'utf8')).name.trim();
+
 function parseArgs(argv){
   const a = { out: path.join(here, 'out/pruefung'), runs: [
     { name: 'referenz',    kind: 'standard', script: 'vergleich.mjs',   args: [] },
     { name: 'demo',        kind: 'standard', script: 'vergleich.mjs',   args: ['--demo'] },
     { name: 'speichern',   kind: 'standard', script: 'speichern.mjs',   args: [] },
     { name: 'durchlaeufe', kind: 'standard', script: 'durchlaeufe.mjs', args: [] },
-    { name: 'theme',       kind: 'standard', script: 'vergleich.mjs',   args: ['--file', path.join(root, 'themes/beispiel/dist/dokufix-beispiel.html')] },
+    { name: 'theme',       kind: 'standard', script: 'vergleich.mjs',   args: ['--file', path.join(root, 'themes/beispiel/dist/dokufix-beispiel.html'), '--brand', themeName] },
   ] };
   for (let i = 0; i < argv.length; i++){
     const k = argv[i];
