@@ -27,9 +27,12 @@
     display:flex;align-items:center;gap:10px;flex-shrink:0;
   }
   header .sep{width:1px;height:28px;background:var(--dokufix-chrome-line);flex-shrink:0}
-  .doc-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+  /* Story 7.3: the document group is text, no tiles. The title with the
+     version beside it on one line, the state a quiet line below. */
+  .doc-head{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+  .doc-title-row{display:flex;align-items:baseline;gap:10px;min-width:0;max-width:100%}
   .doc-title{
-    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     font-size:15px;font-weight:700;color:var(--dokufix-on-chrome-strong);
   }
   header button,header .dirty-badge{white-space:nowrap;flex-shrink:0}
@@ -53,47 +56,26 @@
     padding:3px 8px;border-radius:3px;font-weight:800;letter-spacing:0.08em;
   }
   .dirty-badge{
-    display:inline-flex;align-items:center;gap:7px;
-    font-size:11px;font-weight:600;letter-spacing:0.01em;
-    padding:4px 10px;border-radius:3px;
-    background:var(--dokufix-chrome-raised);color:var(--dokufix-on-chrome-faint);
-    border:1px solid var(--dokufix-chrome-line);
-    transition:background .2s ease, color .2s ease, border-color .2s ease;
+    font-size:12px;color:var(--dokufix-on-chrome);
     user-select:none;
   }
-  .dirty-badge::before{
-    content:"";width:6px;height:6px;border-radius:50%;
-    background:var(--dokufix-saved);flex-shrink:0;
-    transition:background .2s ease;
-  }
-  body.is-dirty .dirty-badge{
-    background:var(--dokufix-accent-tint-12);
-    color:var(--dokufix-accent);
-    border-color:var(--dokufix-accent-tint-35);
-  }
-  body.is-dirty .dirty-badge::before{
-    background:var(--dokufix-accent);
-    animation:dirtyPulse 1.6s ease-in-out infinite;
-  }
+  body.is-dirty .dirty-badge{color:var(--dokufix-accent)}
   @keyframes dirtyPulse{
     0%,100%{opacity:1}
     50%{opacity:.35}
   }
-  .version-badge{
-    font-size:11px;font-weight:600;letter-spacing:0.02em;
-    padding:4px 10px;border-radius:3px;
-    background:var(--dokufix-chrome-raised);color:var(--dokufix-on-chrome-faint);
-    border:1px solid var(--dokufix-chrome-line);
+  /* A text button: no background, no border, underlined on hover. */
+  header .version-badge,header .version-badge:hover{
+    font-size:12px;font-weight:600;letter-spacing:0.02em;
+    padding:0;border:0;border-radius:2px;background:transparent;
+    color:var(--dokufix-on-chrome-faint);
     cursor:pointer;
     font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
-    transition:color .15s ease, border-color .15s ease;
   }
-  .version-badge:hover{color:var(--dokufix-on-chrome);border-color:var(--dokufix-chrome-line-hover)}
+  header .version-badge:hover{color:var(--dokufix-on-chrome);text-decoration:underline}
   .version-badge:focus-visible{outline:2px solid var(--dokufix-focus-accent);outline-offset:2px}
-  .version-badge.persist-failed{
-    background:var(--dokufix-alert-tint);
+  header .version-badge.persist-failed{
     color:var(--dokufix-alert);
-    border-color:var(--dokufix-alert-line);
     animation:dirtyPulse 1.6s ease-in-out infinite;
   }
 
@@ -182,6 +164,26 @@
     font-size:12px;color:var(--dokufix-text-muted);
     flex:1;min-width:0;
   }
+  /* The dialog for a version's description (story 7.3): the frame of the
+     version dialog, a field and two buttons. */
+  .version-save{width:min(440px, calc(100vw - 48px))}
+  .version-save-field{
+    display:flex;flex-direction:column;gap:6px;
+    padding:16px 20px 20px;font-size:14px;color:var(--dokufix-text);
+  }
+  .version-save-field input{
+    font:inherit;padding:8px 10px;border-radius:4px;
+    border:1px solid var(--dokufix-line);background:var(--dokufix-surface);color:var(--dokufix-text);
+  }
+  .version-save-field input:focus-visible{outline:2px solid var(--dokufix-focus-accent);outline-offset:1px}
+  .version-save-cancel{
+    background:transparent;color:var(--dokufix-text);
+    border:1px solid var(--dokufix-line);cursor:pointer;
+    padding:8px 14px;border-radius:4px;
+    font-family:inherit;font-weight:600;font-size:13px;
+  }
+  .version-save-cancel:hover{background:var(--dokufix-surface-sunken)}
+  .version-save-cancel:focus-visible{outline:2px solid var(--dokufix-focus-accent);outline-offset:2px}
   header .spacer{flex:1}
   header button{
     background:var(--dokufix-accent);color:var(--dokufix-on-accent);border:0;

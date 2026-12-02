@@ -35,9 +35,7 @@ const fontName = n => GENERIC.includes(n) || (/^-?[A-Za-z_][A-Za-z0-9_-]*$/.test
 // reads, how]. Everything not listed stays fixed.
 export const DERIVED = {
   'accent-hover': [['accent'], v => toHex(channels(v.accent).map(c => c * 0.888))],
-  'accent-tint-12': [['accent'], v => rgba(v.accent, 0.12)],
   'accent-tint-30': [['accent'], v => rgba(v.accent, 0.30)],
-  'accent-tint-35': [['accent'], v => rgba(v.accent, 0.35)],
   'link-tint-6': [['link'], v => rgba(v.link, 0.06)],
   'focus-strong': [['text'], v => v.text],
   'inverse': [['text'], v => v.text],

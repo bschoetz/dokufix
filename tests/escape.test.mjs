@@ -157,8 +157,8 @@ test('the one place for Escape: no module under src/ but src/app/escape.js names
   const with_ = jsFiles(src).filter(f => /['"]Escape['"]/.test(code(fs.readFileSync(f, 'utf8')))).map(f => path.relative(src, f));
   assert.deepEqual(with_, [path.join('app', 'escape.js')]);
 });
-test('the order as written: src/app.js lists all five steps, src/reader.js the three of the exports', () => {
-  assert.match(code(read('app.js')), /registerEscape\(document, \[largeViewStep, searchStep, filterFieldStep, menuStep, readModeStep\]\);/);
+test('the order as written: src/app.js lists all six steps, src/reader.js the three of the exports', () => {
+  assert.match(code(read('app.js')), /registerEscape\(document, \[saveDialogStep, largeViewStep, searchStep, filterFieldStep, menuStep, readModeStep\]\);/);
   assert.match(code(read('reader.js')), /registerEscape\(document, \[largeViewStep, searchStep, filterFieldStep\]\);/);
   assert.doesNotMatch(read('app/escape.js'), /^import /m, 'escape.js imports nothing, dom.js least of all');
 });

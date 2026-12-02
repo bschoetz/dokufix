@@ -5,6 +5,7 @@ import { sourceEl } from './dom.js';
 import { state } from './state.js';
 import { escapeHtml } from './html.js';
 import { deriveDocTitle } from './frontmatter.js';
+import { askDescription } from './save-dialog.js';
 
 // --- Browser-side persistence (IndexedDB) ---------------------
 // One record per dokufix file lives in IDB under its UUID, in store 'docs':
@@ -221,6 +222,8 @@ async function commitNewVersion(message){
 
 export function updateVersionBadge(){
   if (versionBtn) versionBtn.textContent = 'v' + state.currentVersion;
+  // A save by Ctrl+S with the version dialog open: its list follows.
+  if (versionModal && versionModal.open) renderVersionModalBody();
 }
 
 export function formatVersionDate(iso){
@@ -272,12 +275,9 @@ export function registerVersionDialog(){
           setTimeout(() => commitBtn.classList.remove('shake'), 400);
           return;
         }
-        const raw = window.prompt(
-          'Beschreibung dieser Version (leer lassen für ohne):',
-          ''
-        );
-        if (raw === null) return;
-        await commitNewVersion(raw.trim());
+        const description = await askDescription('commit');
+        if (description === null) return;
+        await commitNewVersion(description);
         renderVersionModalBody();
       });
     }

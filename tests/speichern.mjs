@@ -55,6 +55,13 @@
 //      without it shows the file's document; v2 stays either way; the file
 //      not changed opens with the draft, and so does it after a save of v2
 //      elsewhere; a record without fileSource as before
+//  4f. the page's dialog for the description (story 7.3): Ctrl+S in edit mode
+//      opens it, a second Ctrl+S and a held one do nothing more, Enter on the
+//      empty field saves without a description, Ctrl+S without changes saves
+//      at once; "Neue Version festschreiben" opens it with its own texts,
+//      Escape commits nothing, the built texts come back; in read mode with
+//      the search open it lies over it and Escape closes it alone; the file
+//      saved from there is the built one
 //
 // It also reads the saved files as text: #dokufix-history parses and holds the
 // version description as typed, both text blocks hold {"gz": …} that unpack to
@@ -295,8 +302,10 @@ async function open(browser, file, options = {}){
   const errors = [], dialogs = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  // "Mit Editor" asks for a version description, "Demo zurücksetzen" for a confirmation.
-  page.on('dialog', d => { dialogs.push(d.message()); return options.cancel && d.type() !== 'alert' ? d.dismiss() : d.type() === 'prompt' ? d.accept(DESCRIPTION) : d.accept(); });
+  // The browser's dialogs: "Demo zurücksetzen" and the draft ask for a
+  // confirmation. The version description is the page's own dialog (story 7.3),
+  // answered by describeIfAsked().
+  page.on('dialog', d => { dialogs.push(d.message()); return options.cancel && d.type() !== 'alert' ? d.dismiss() : d.accept(); });
   await page.goto(pathToFileURL(file).href);
   await page.waitForFunction(() => !!document.querySelector('#dokufix-rail.has-items'), null, { timeout: 90000 });
   return { context, page, errors, dialogs };
@@ -334,12 +343,20 @@ async function editAndSave(page, text, file, numbering = false){
   if (numbering){ await page.click('#more-btn'); await page.click('#numbering-btn'); }
   await saveWithEditor(page, file);
 }
+// Answers the page's dialog for a version description, if it is open: types
+// text and presses key, Enter to save or Escape to cancel. Whether it was open.
+async function describeIfAsked(page, text = DESCRIPTION, key = 'Enter'){
+  if (!await page.evaluate(() => document.getElementById('save-dialog').open)) return false;
+  await page.fill('#save-description', text);
+  await page.press('#save-description', key);
+  return true;
+}
 // Saves the page as "Mit Editor" into file; gives the name the browser suggests.
 async function saveWithEditor(page, file){
   await page.click('#download-btn');
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 60000 }),
-    page.click('.menu button[data-download="full"]'),
+    page.click('.menu button[data-download="full"]').then(() => describeIfAsked(page)),
   ]);
   await download.saveAs(file);
   await page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
@@ -609,6 +626,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     await tab1.page.fill('#source', DOC_A);
     await tab1.page.click('#version-btn');
     await tab1.page.click('#commit-btn');
+    await describeIfAsked(tab1.page);
     await tab1.page.waitForFunction(() => document.getElementById('version-btn').textContent === 'v3');
     await tab2.page.click('#edit-btn');
     await tab2.page.fill('#source', DOC_B + '\n\nTippen im zweiten Tab');
@@ -631,14 +649,20 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     // 4c. the first save of a file without a UUID, cancelled at the version
     // description: the draft stays where the next opening looks for it.
     scope = name + ' first save cancelled';
-    o = await open(browser, opts.file, { cancel: true });
+    o = await open(browser, opts.file);
     await o.page.click('#edit-btn');
     await o.page.fill('#source', DOC_A);
     await o.page.waitForTimeout(1000);  // the save after typing waits 250 ms
+    let downloads = 0;
+    o.page.on('download', () => downloads++);
     await o.page.click('#download-btn');
-    await Promise.all([o.page.waitForEvent('dialog'), o.page.click('.menu button[data-download="full"]')]);
+    await o.page.click('.menu button[data-download="full"]');
+    const askedFirst = await describeIfAsked(o.page, DESCRIPTION, 'Escape');
     await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
-    check(scope, 'it asked for the description', o.dialogs.length === 1, JSON.stringify(o.dialogs));
+    await o.page.waitForTimeout(500);   // a download that started after all would show up by now
+    const cancelled = await o.page.evaluate(() => ({ open: document.getElementById('save-dialog').open, version: document.getElementById('version-btn').textContent }));
+    check(scope, 'it asked for the description; Escape closed the dialog, no download, the version unchanged',
+      askedFirst && !cancelled.open && cancelled.version === 'v0' && downloads === 0 && o.dialogs.length === 0, JSON.stringify({ askedFirst, cancelled, downloads, dialogs: o.dialogs }));
     await o.page.reload();
     await o.page.waitForFunction(() => !!document.querySelector('#dokufix-rail.has-items'), null, { timeout: 90000 });
     same(scope, 'reloaded, the editor holds the draft', (await state(o.page)).source, DOC_A);
@@ -680,6 +704,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
       await t.page.fill('#source', inBrowser);
       await t.page.click('#version-btn');
       await t.page.click('#commit-btn');
+      await describeIfAsked(t.page);
       await t.page.waitForFunction(() => document.getElementById('version-btn').textContent === 'v2');
       await t.page.click('#version-modal .version-modal-close');
       if (typed){
@@ -735,6 +760,113 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     check(scope, 'no page error', tabs.every(t => t.errors.length === 0), tabs.flatMap(t => t.errors).join(' | '));
     for (const c of [changed, clean1, saver, legacy]) await c.context.close();
 
+    // 4f. the dialog for a version's description and Ctrl+S (story 7.3)
+    scope = name + ' save dialog';
+    o = await open(browser, opts.file);
+    const dialogState = () => o.page.evaluate(() => ({
+      open: document.getElementById('save-dialog').open,
+      heading: document.getElementById('save-dialog-title').textContent,
+      submit: document.querySelector('#save-dialog button[value="save"]').textContent,
+      field: document.getElementById('save-description').value,
+      version: document.getElementById('version-btn').textContent,
+      focus: document.activeElement && document.activeElement.id,
+    }));
+    const historyOf = file => JSON.parse(dataBlock(fs.readFileSync(file, 'utf8'), 'dokufix-history'));
+    let saveDownloads = 0;
+    o.page.on('download', () => saveDownloads++);
+    await o.page.click('#edit-btn');
+    await o.page.fill('#source', DOC_A);
+    await o.page.focus('#source');
+    await o.page.keyboard.press('ControlOrMeta+s');
+    let d = await dialogState();
+    check(scope, 'Ctrl+S in edit mode with changes opens the dialog "Als Datei sichern", the field empty, the focus in it',
+      d.open && d.heading === 'Als Datei sichern' && d.submit === 'Sichern' && d.field === '' && d.focus === 'save-description', JSON.stringify(d));
+    await o.page.keyboard.press('ControlOrMeta+s');
+    await o.page.waitForTimeout(300);
+    d = await dialogState();
+    check(scope, 'a second Ctrl+S while it is open opens nothing more and saves nothing', d.open && saveDownloads === 0, JSON.stringify({ d, saveDownloads }));
+    const emptyFile = path.join(dir, 'dialog-leer.html');
+    let [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.press('#save-description', 'Enter')]);
+    await dl.saveAs(emptyFile);
+    await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
+    let h = historyOf(emptyFile);
+    check(scope, 'Enter on the empty field saves "<title>-editor.dokufix.html" as v1, its entry without a description',
+      dl.suggestedFilename() === 'Dokument-A-editor.dokufix.html' && h.version === 1 && h.history.length === 1 && h.history[0].m === '' && (await dialogState()).version === 'v1',
+      JSON.stringify({ name: dl.suggestedFilename(), version: h.version, entries: h.history.map(e => e.m) }));
+    [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.keyboard.press('ControlOrMeta+s')]);
+    await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
+    d = await dialogState();
+    check(scope, 'Ctrl+S without changes saves at once, no dialog, v1 again', !d.open && dl.suggestedFilename() === 'Dokument-A-editor.dokufix.html' && d.version === 'v1', JSON.stringify({ d, name: dl.suggestedFilename() }));
+    const held = await o.page.evaluate(() => {
+      document.getElementById('source').value += '\n\nGehalten';
+      document.getElementById('source').dispatchEvent(new Event('input', { bubbles: true }));
+      const e = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, repeat: true, bubbles: true, cancelable: true });
+      document.dispatchEvent(e);
+      return { prevented: e.defaultPrevented, open: document.getElementById('save-dialog').open };
+    });
+    check(scope, 'a held Ctrl+S (repeat) is taken from the browser and opens nothing', held.prevented && !held.open, JSON.stringify(held));
+    const others = await o.page.evaluate(() => [{ key: 'S', ctrlKey: true, shiftKey: true }, { key: 's', ctrlKey: true, altKey: true }].map(init => {
+      const e = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
+      document.dispatchEvent(e);
+      return { prevented: e.defaultPrevented, open: document.getElementById('save-dialog').open };
+    }));
+    check(scope, 'Ctrl+Shift+S and Ctrl+Alt+S stay the browser\'s: not prevented, no dialog', others.every(x => !x.prevented && !x.open), JSON.stringify(others));
+    // "Neue Version festschreiben": the same dialog with its own texts; Escape commits nothing.
+    await o.page.click('#version-btn');
+    await o.page.click('#commit-btn');
+    d = await dialogState();
+    check(scope, '"Neue Version festschreiben" with changes opens the same dialog with "Festschreiben"',
+      d.open && d.heading === 'Neue Version festschreiben' && d.submit === 'Festschreiben' && d.field === '', JSON.stringify(d));
+    await o.page.keyboard.press('Escape');
+    d = await dialogState();
+    const modalOpen = () => o.page.evaluate(() => document.getElementById('version-modal').open);
+    check(scope, 'Escape closes only the dialog: nothing committed, the version dialog still open, the built texts back',
+      !d.open && d.version === 'v1' && await modalOpen() && d.heading === 'Als Datei sichern' && d.submit === 'Sichern', JSON.stringify(d));
+    await o.page.click('#commit-btn');
+    const commitAgain = await dialogState();
+    await o.page.click('#save-dialog .version-save-cancel');
+    d = await dialogState();
+    check(scope, '"Abbrechen" closes the dialog: nothing committed, no download, the built texts back',
+      commitAgain.open && commitAgain.submit === 'Festschreiben' && !d.open && d.version === 'v1' && saveDownloads === 2 && d.heading === 'Als Datei sichern' && d.submit === 'Sichern', JSON.stringify({ commitAgain, d, saveDownloads }));
+    await o.page.click('#commit-btn');
+    await describeIfAsked(o.page);
+    await o.page.waitForFunction(() => document.getElementById('version-btn').textContent === 'v2');
+    d = await dialogState();
+    check(scope, 'committed with Enter: v2, and the dialog holds its built texts again', !d.open && d.heading === 'Als Datei sichern' && d.submit === 'Sichern', JSON.stringify(d));
+    await o.page.click('#commit-btn');
+    const unchanged = await o.page.evaluate(() => ({ open: document.getElementById('save-dialog').open, shake: document.getElementById('commit-btn').classList.contains('shake'), version: document.getElementById('version-btn').textContent }));
+    check(scope, '"Neue Version festschreiben" without changes: no dialog, the button shakes, still v2', !unchanged.open && unchanged.shake && unchanged.version === 'v2', JSON.stringify(unchanged));
+    // Right after the shake, the version dialog open: Ctrl+S saves at once, and the file is the built one.
+    const shakeFile = path.join(dir, 'dialog-versionen-offen.html');
+    [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.keyboard.press('ControlOrMeta+s')]);
+    await dl.saveAs(shakeFile);
+    await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
+    d = await dialogState();
+    check(scope, 'then Ctrl+S with the version dialog open saves v2 at once, no dialog', !d.open && await modalOpen() && historyOf(shakeFile).version === 2, JSON.stringify(d));
+    await checkAgainstBuiltFile(scope + ', version dialog open', browser, shakeFile, built, 2);
+    await o.page.click('#version-modal .version-modal-close');
+    // Read mode with the search open: the dialog over it, Escape closes the dialog only.
+    await o.page.fill('#source', DOC_A + '\n\nIm Lesemodus');
+    await o.page.click('#view-btn');
+    await o.page.keyboard.press('/');
+    await o.page.keyboard.press('ControlOrMeta+s');
+    const readState = () => o.page.evaluate(() => ({ dialog: document.getElementById('save-dialog').open, search: !!document.querySelector('body > .search-panel:not([hidden])'), read: document.body.classList.contains('mode-view') }));
+    const overSearch = await readState();
+    await o.page.keyboard.press('Escape');
+    const afterEscape = await readState();
+    check(scope, 'Ctrl+S in read mode with the search open opens the dialog over it; Escape closes the dialog only',
+      overSearch.dialog && overSearch.search && overSearch.read && !afterEscape.dialog && afterEscape.search && afterEscape.read && saveDownloads === 3, JSON.stringify({ overSearch, afterEscape, saveDownloads }));
+    const readFile = path.join(dir, 'dialog-lesemodus.html');
+    [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.keyboard.press('ControlOrMeta+s').then(() => describeIfAsked(o.page, '  ' + DESCRIPTION + '  '))]);
+    await dl.saveAs(readFile);
+    await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
+    h = historyOf(readFile);
+    check(scope, 'then Ctrl+S and Enter save v3 from read mode, the description trimmed',
+      h.version === 3 && h.history.map(e => e.m).join('|') === ['', DESCRIPTION, DESCRIPTION].join('|'), JSON.stringify(h.history.map(e => e.m)));
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    await checkAgainstBuiltFile(scope, browser, readFile, built, 3);
+
     // 5. a narrow window, saved with the hamburger panel open
     scope = name + ' narrow window';
     const narrow = path.join(dir, 'schmal.html');
@@ -747,7 +879,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
       && document.getElementById('hamburger').getAttribute('aria-expanded') === 'true');
     const [narrowDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.click('.menu button[data-download="full"]'),
+      o.page.click('.menu button[data-download="full"]').then(() => describeIfAsked(o.page)),
     ]);
     await narrowDownload.saveAs(narrow);
     check(scope, 'the hamburger panel was open when the file was saved', panelOpen);
@@ -774,7 +906,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         source.value = text;
         source.dispatchEvent(new Event('input', { bubbles: true }));
         document.querySelector('.menu button[data-download="full"]').click();
-      }, DOC_A),
+      }, DOC_A).then(() => describeIfAsked(o.page)),
     ]);
     await degradedDownload.saveAs(degraded);
     // The banner lies over the "Editor" button, so it can be closed: with real
@@ -808,7 +940,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     await o.page.click('#download-btn');
     const [viewDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.click('.menu button[data-download="full"]'),
+      o.page.click('.menu button[data-download="full"]').then(() => describeIfAsked(o.page)),
     ]);
     await viewDownload.saveAs(withView);
     check(scope, 'both views were open when the file was saved', viewsOpen.length === 2 && viewsOpen.every(Boolean), JSON.stringify(viewsOpen));
@@ -852,7 +984,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     // Through the DOM: in read mode the toolbar is hidden, and leaving read mode closes the panel.
     const [searchDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()),
+      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()).then(() => describeIfAsked(o.page)),
     ]);
     await searchDownload.saveAs(withSearch);
     check(scope, 'the panel was open with a term, its results and its hits highlighted in the preview, one in the diagram\'s SVG, when the file was saved', !!searchOpen && searchOpen.open && searchOpen.term === 'Abschnitt' && searchOpen.results > 0 && searchOpen.highlighted >= searchOpen.results && searchOpen.inSvg >= 1, JSON.stringify(searchOpen));
@@ -895,7 +1027,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         const at = await searchState(o.page);
         const [download] = await Promise.all([
           o.page.waitForEvent('download', { timeout: 60000 }),
-          o.page.evaluate(k => document.querySelector('.menu button[data-download="' + k + '"]').click(), kind),
+          o.page.evaluate(k => document.querySelector('.menu button[data-download="' + k + '"]').click(), kind).then(() => describeIfAsked(o.page)),
         ]);
         const file = path.join(dir, kind + '-' + suffix + '.html');
         await download.saveAs(file);
@@ -971,10 +1103,17 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     }, FIG9);
     const viewOpen = await viewState(o.page, FIG9);
     const viewerOpen = await viewerState(o.page);
+    // Story 7.3: Ctrl+S over the open view opens the dialog; Escape closes the dialog alone, the view stays.
+    await o.page.keyboard.press('ControlOrMeta+s');
+    const overView = await o.page.evaluate(() => document.getElementById('save-dialog').open);
+    await o.page.keyboard.press('Escape');
+    const afterEscape9 = await o.page.evaluate(() => document.getElementById('save-dialog').open);
+    check(scope, 'Ctrl+S over the open view opens the dialog; Escape closes the dialog only, the view stays at "150 %"',
+      overView && !afterEscape9 && JSON.stringify(await viewState(o.page, FIG9)) === JSON.stringify(viewOpen), JSON.stringify({ overView, afterEscape9 }));
     // Through the DOM: the view lies over the page, and in read mode the toolbar is hidden.
     const [viewDownload9] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()),
+      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()).then(() => describeIfAsked(o.page)),
     ]);
     await viewDownload9.saveAs(withView9);
     check(scope, 'the view was open at "150 %" when the file was saved, over the window, the page not scrolling', JSON.stringify(viewOpen) === JSON.stringify({ open: true, zoom: '150', fixed: true, page: 'hidden' }), JSON.stringify(viewOpen));
@@ -1035,7 +1174,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     // Through the DOM: in read mode the toolbar is hidden, and leaving read mode closes the search.
     const [metaDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()),
+      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()).then(() => describeIfAsked(o.page)),
     ]);
     await metaDownload.saveAs(withMeta);
     check(scope, 'the metadata panel, closed at first, was opened by a click on its result in the search when the file was saved', JSON.stringify(metaOpen) === OPENED, JSON.stringify(metaOpen));
@@ -1053,7 +1192,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         }
         const [download] = await Promise.all([
           o.page.waitForEvent('download', { timeout: 60000 }),
-          o.page.evaluate(k => document.querySelector('.menu button[data-download="' + k + '"]').click(), kind),
+          o.page.evaluate(k => document.querySelector('.menu button[data-download="' + k + '"]').click(), kind).then(() => describeIfAsked(o.page)),
         ]);
         const file = path.join(dir, kind + '-' + suffix + '.html');
         await download.saveAs(file);

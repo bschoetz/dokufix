@@ -844,8 +844,14 @@ async function buildExports(browser, opts, md, dir, check){
   });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  // The "Mit Editor" download asks for a version description.
-  page.on('dialog', d => d.accept('Referenzstand'));
+  // The "Mit Editor" download asks for a version description in the page's
+  // own dialog (story 7.3), answered with Enter where it is open.
+  page.on('dialog', d => d.accept());
+  const describeIfAsked = async () => {
+    if (!await page.evaluate(() => document.getElementById('save-dialog').open)) return;
+    await page.fill('#save-description', 'Referenzstand');
+    await page.press('#save-description', 'Enter');
+  };
 
   await page.goto(pathToFileURL(opts.file).href);
   // The rail is the last thing the first render builds, and that render is the
@@ -952,7 +958,7 @@ async function buildExports(browser, opts, md, dir, check){
     await page.evaluate(() => document.getElementById('download-btn').click());
     const [download] = await Promise.all([
       page.waitForEvent('download', { timeout: 60000 }),
-      page.evaluate(sel => document.querySelector(sel).click(), '.menu button[data-download="' + v.download + '"]'),
+      page.evaluate(sel => document.querySelector(sel).click(), '.menu button[data-download="' + v.download + '"]').then(describeIfAsked),
     ]);
     const file = path.join(dir, v.key + '.html');
     await download.saveAs(file);
@@ -5047,7 +5053,9 @@ async function liveViewerUse(page, check, key, opts, { FIG, fig, n, openStage, r
       const before = await leftovers();
       const [download] = await Promise.all([
         page.waitForEvent('download', { timeout: 60000 }),
-        page.evaluate(d => { document.getElementById('download-btn').click(); document.querySelector('.menu button[data-download="' + d + '"]').click(); }, v.download),
+        page.evaluate(d => { document.getElementById('download-btn').click(); document.querySelector('.menu button[data-download="' + d + '"]').click(); }, v.download)
+          // The version description, where the dialog asks for one (story 7.3).
+          .then(async () => { if (await page.evaluate(() => document.getElementById('save-dialog').open)) await page.press('#save-description', 'Enter'); }),
       ]);
       const file = path.join(opts.dir, 'mit-viewer-' + v.key + '.html');
       await download.saveAs(file);

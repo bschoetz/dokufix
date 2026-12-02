@@ -17,16 +17,18 @@
   <h1>dokufix</h1>
   <span class="sep" aria-hidden="true"></span>
   <div class="doc-head">
-    <span id="doc-title" class="doc-title"></span>
+    <div class="doc-title-row">
+      <span id="doc-title" class="doc-title"></span>
+      <button id="version-btn" class="version-badge" type="button" title="Versionsverlauf anzeigen">v0</button>
+    </div>
     <span id="dirty-badge" class="dirty-badge" aria-live="polite" title="Vergleicht den aktuellen Editor-Inhalt mit dem, was zuletzt in dieser Datei gespeichert wurde">wie in Datei</span>
   </div>
-  <button id="version-btn" class="version-badge" type="button" title="Versionsverlauf anzeigen">v0</button>
   <span class="spacer"></span>
   <button id="hamburger" class="hamburger" type="button" aria-label="Menü öffnen" aria-expanded="false">☰</button>
   <div class="header-actions" id="header-actions">
     <button id="view-btn" class="ghost" type="button" title="So sieht der Empfänger das Dokument">Lesen →</button>
     <span class="sep" aria-hidden="true"></span>
-    <button id="save-btn" type="button" data-download="full" title="Lädt eine neue Datei mit Editor herunter; die geöffnete Datei bleibt, wie sie ist.">Als Datei sichern</button>
+    <button id="save-btn" type="button" data-download="full" title="Lädt eine neue Datei mit Editor herunter; die geöffnete Datei bleibt, wie sie ist. (Strg+S)">Als Datei sichern</button>
     <span class="menu-wrap" id="download-wrap">
       <button id="download-btn" class="ghost" type="button" aria-haspopup="menu" aria-expanded="false">Herunterladen ▾</button>
       <div class="menu" role="menu" aria-label="Download-Optionen">
@@ -96,6 +98,21 @@
     <button id="commit-btn" type="button" class="commit-btn">+ Neue Version festschreiben</button>
     <span class="commit-hint">Beschreibung jetzt notieren, Datei später erzeugen.</span>
   </footer>
+</dialog>
+
+<dialog id="save-dialog" class="version-modal version-save" aria-labelledby="save-dialog-title">
+  <form method="dialog">
+    <div class="version-modal-head">
+      <h2 id="save-dialog-title">Als Datei sichern</h2>
+    </div>
+    <label class="version-save-field">Was hat sich geändert? (freiwillig)
+      <input id="save-description" type="text" autocomplete="off" autofocus>
+    </label>
+    <footer class="version-modal-foot">
+      <button type="submit" value="save" class="commit-btn">Sichern</button>
+      <button type="button" class="version-save-cancel">Abbrechen</button>
+    </footer>
+  </form>
 </dialog>
 
 <!-- Persistent in-file version history (JSON payload, not executed) -->

@@ -23,7 +23,7 @@ Manchmal sollen Empfänger gar nichts ändern können — bei einer veröffentli
 
 Der Reiter des Browsers trägt den Titel des Dokuments, dann den Namen der Datei: „dokufix“, in einer Datei mit eigenem Erscheinungsbild den Namen des Kunden. Ein „●“ davor heißt, dass der Text von der Datei abweicht; ohne Überschrift steht dort nur der Name. Eine Datei „Mit Editor“ braucht beim Öffnen Internet: Ohne Netz zeigt die Vorschau nur eine Warnung, die das sagt und für das Lesen ohne Internet die Fassung „Nur lesen“ nennt.
 
-In der Bearbeitungsansicht steht oben links der Titel des Dokuments, darunter, ob der Text noch der in der Datei ist, daneben die Version. Rechts: „Lesen →“, dann die eine farbige Aktion „Als Datei sichern“, die eine neue Datei mit Editor herunterlädt, wie „Mit Editor“ unter „Herunterladen ▾“; die geöffnete Datei bleibt, wie sie ist. „Mehr ▾“ hält „Überschriften nummerieren“ und „Demo zurücksetzen“. „Aktualisieren“ im Kopf der Vorschau rendert neu, wie Strg + Eingabe.
+In der Bearbeitungsansicht steht oben links der Titel des Dokuments, daneben die Version, darunter, ob der Text noch der in der Datei ist. Rechts: „Lesen →“, dann die eine farbige Aktion „Als Datei sichern“, die eine neue Datei mit Editor herunterlädt, wie „Mit Editor“ unter „Herunterladen ▾“ und wie Strg + S, auch im Lesemodus; die geöffnete Datei bleibt, wie sie ist. Hat sich der Text geändert, fragt ein kleines Fenster vorher „Was hat sich geändert?“: Eingabe sichert, auch mit leerem Feld, Esc oder „Abbrechen“ sichert nichts, und der Entwurf bleibt. „Mehr ▾“ hält „Überschriften nummerieren“ und „Demo zurücksetzen“. „Aktualisieren“ im Kopf der Vorschau rendert neu, wie Strg + Eingabe.
 
 [[toc]]
 
@@ -172,8 +172,9 @@ Ein Suchfeld steht auch allein über einer Tabelle. Ohne Angabe hinter `filter` 
 | Taste | Wirkung |
 |---|---|
 | Strg + Eingabe | im Editor neu rendern[^tasten] |
+| Strg + S | als Datei sichern, auch im Lesemodus; auf dem Mac Cmd + S |
 | `/` | im Lesemodus die Suche öffnen, wie die Lupe oben rechts |
-| Esc | eines nach dem anderen schließen: die große Ansicht, die Suche, den Text im Suchfeld einer Tabelle, zuletzt den Lesemodus |
+| Esc | eines nach dem anderen schließen: das Fenster zum Sichern, die große Ansicht, die Suche, den Text im Suchfeld einer Tabelle, zuletzt den Lesemodus |
 | `+` und `-` | in der großen Ansicht die nächste oder die vorige Stufe |
 | Pfeiltasten | im Filter den nächsten Wert wählen |
 | Tab | zum nächsten Knopf, Verweis oder Suchfeld |
@@ -514,7 +515,7 @@ Probieren Sie es aus: Klicken Sie oben rechts auf **„Editor ↩"**, ändern Si
 
 [^header]: YAML zwischen zwei `---`-Zeilen, ganz am Anfang der Datei; JSON funktioniert ebenso. dokufix liest eine bewusst kleine Teilmenge von YAML — was darüber hinausgeht, zeigt es unverändert im Original an, statt es stillschweigend zu verschlucken. Diese Fußnote wird absichtlich von mehreren Stellen aus referenziert: unten sehen Sie deshalb mehrere Rückwärtspfeile.
 
-[^version]: Jede Speicherung „Mit Editor“ wird eine neue Version mit Datum und Beschreibung, zuletzt `🟢 gespeichert`. Das Abzeichen `v1`, `v2` … in der Werkzeugleiste öffnet die Liste aller Versionen.
+[^version]: Jede Speicherung „Mit Editor“ wird eine neue Version mit Datum und Beschreibung, zuletzt `🟢 gespeichert`. Die Version `v1`, `v2` … neben dem Titel öffnet die Liste aller Versionen; „Neue Version festschreiben“ dort fragt im selben Fenster nach der Beschreibung und legt eine Version ohne Datei an.
 
 [^tasten]: Auf dem Mac ist es Cmd + Eingabe. Gerendert wird auch über den Knopf „Aktualisieren (Strg+Enter)“ im Kopf der Vorschau; erst danach zeigen Vorschau, Inhaltsverzeichnis und Schiene den neuen Stand.
 

@@ -515,7 +515,7 @@ async function open(browser, file, ready, options = {}){
   const consoleErrors = [], consoleInfo = [], pageErrors = [], dialogs = [], downloads = [];
   page.on('pageerror', e => pageErrors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); if (m.type() === 'info') consoleInfo.push(m.text()); });
-  page.on('dialog', d => { dialogs.push({ type: d.type(), message: d.message() }); return d.type() === 'prompt' ? d.accept('Stand aus durchlaeufe.mjs') : d.accept(); });
+  page.on('dialog', d => { dialogs.push({ type: d.type(), message: d.message() }); return d.accept(); });
   page.on('download', d => downloads.push(d.suggestedFilename()));
   await page.goto(pathToFileURL(file).href);
   await page.waitForFunction(ready, null, { timeout: 90000 });
@@ -601,12 +601,21 @@ const bpmnSources = page => page.evaluate(() => Array.from(document.querySelecto
   return decodeURIComponent(href.slice(href.indexOf(',') + 1));
 }));
 
+// Answers the page's dialog for a version description (story 7.3), if it is
+// open, with Enter. Whether it was open.
+async function describeIfAsked(page, text = 'Stand aus durchlaeufe.mjs'){
+  if (!await page.evaluate(() => document.getElementById('save-dialog').open)) return false;
+  await page.fill('#save-description', text);
+  await page.press('#save-description', 'Enter');
+  return true;
+}
+
 async function download(page, variant, file){
   await editMode(page);
   await page.click('#download-btn');
   const [dl] = await Promise.all([
     page.waitForEvent('download', { timeout: 60000 }),
-    page.click('.menu button[data-download="' + variant + '"]'),
+    page.click('.menu button[data-download="' + variant + '"]').then(() => describeIfAsked(page)),
   ]);
   await dl.saveAs(file);
   await page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
@@ -1420,15 +1429,16 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
       await o.page.focus('#source');
       await o.page.keyboard.press('End');
       await o.page.keyboard.type('x');
+      let asked = 0;
       const save = async (selector, file) => {
-        const [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.click(selector)]);
+        const [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.click(selector).then(async () => { asked += await describeIfAsked(o.page); })]);
         await dl.saveAs(file);
         await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
         return dl.suggestedFilename();
       };
       const mainFile = path.join(dir, 'kopf-sichern.html'), menuFile = path.join(dir, 'kopf-mit-editor.html');
       const mainName = await save('#save-btn', mainFile);
-      check(scope, '"Als Datei sichern" asked for the description, once', o.dialogs.filter(d => d.type === 'prompt').length === 1, o.dialogs);
+      check(scope, '"Als Datei sichern" asked for the description in the page\'s dialog, once, the browser not at all', asked === 1 && o.dialogs.length === 0, { asked, dialogs: o.dialogs });
       await o.page.click('#download-btn');
       const menuName = await save('#download-wrap .menu button[data-download="full"]', menuFile);
       check(scope, 'it saves what "Mit Editor" saves: the same name and the same file',
@@ -1475,10 +1485,17 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
             const coloured = [...document.querySelectorAll('header button')].filter(b => b.getClientRects().length && !b.closest('.menu') && bg(b) === main).map(b => b.id);
             return { order: ['view-btn', 'save-btn', 'download-btn', 'more-btn'].map(left),
                      titleAbove: document.getElementById('doc-title').getBoundingClientRect().bottom <= document.getElementById('dirty-badge').getBoundingClientRect().top,
+                     // Story 7.3: the version on the title's line, the state a text line below, neither a tile.
+                     versionOnTitleLine: (() => { const t = document.getElementById('doc-title').getBoundingClientRect(), v = document.getElementById('version-btn').getBoundingClientRect(), m = v.top + v.height / 2;
+                       return m >= t.top && m <= t.bottom && v.left >= t.right; })(),
+                     plain: ['dirty-badge', 'version-btn'].every(id => { const c = getComputedStyle(document.getElementById(id));
+                       return c.backgroundColor === 'rgba(0, 0, 0, 0)' && ['Top', 'Right', 'Bottom', 'Left'].every(side => c['border' + side + 'Style'] === 'none' || c['border' + side + 'Width'] === '0px'); }),
                      coloured, renderInPreviewHead: !!document.querySelector('.pane-preview .pane-header #render-btn') };
           });
           check(scope, 'at 1440 px: the order of Abb. 3, the title above the state line, one coloured action, "Aktualisieren" in the preview\'s head',
             layout.order.every((x, i, a) => i === 0 || a[i - 1] < x) && layout.titleAbove && layout.coloured.join() === 'save-btn' && layout.renderInPreviewHead, layout);
+          check(scope, 'at 1440 px: the version on the title\'s line, right of it; state and version without background and border',
+            layout.versionOnTitleLine && layout.plain, layout);
         }
       }
       await o.page.fill('#source', '# ' + 'Ein sehr langer Titel des Dokuments, der in der Kopfleiste nicht ganz Platz hat '.repeat(2).slice(0, 120) + '\n');

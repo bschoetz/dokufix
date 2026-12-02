@@ -5,6 +5,7 @@ import { sourceEl } from '../dom.js';
 import { state } from '../state.js';
 import { persistDocAs, updateVersionBadge, baseTitle, updateDirtyState, CLEAN_BADGE_TEXT, VERSION_BADGE_TITLE } from '../persistence.js';
 import { removeTransient } from '../transient.js';
+import { askDescription } from '../save-dialog.js';
 import { removeRendererLeftovers } from '../diagrams.js';
 import { safeFilenameBase, triggerDownload, setDownloadInFlight } from './download.js';
 
@@ -30,19 +31,16 @@ export async function downloadWithEditor(){
   // that's the intentional behaviour: each "lineage" of saves shares a
   // single identifier until the user breaks it manually.
   const uuid = state.docUuid.startsWith('loc-') ? generateDocUuid() : state.docUuid;
-  // Only ask for a commit message if there are actual changes since the last
+  // Only ask for a description if there are actual changes since the last
   // version event. If the source already matches the last commit/save, we
-  // silently re-emit the current version — no prompt, no bump.
+  // silently re-emit the current version — no dialog, no bump.
   const hasUncommittedChanges = sourceEl.value !== state.commitBaseline;
   let pendingVersion = state.currentVersion;
   let pendingHistory = state.versionHistory;
   let pendingCommitBaseline = state.commitBaseline;
   if (hasUncommittedChanges){
-    const raw = window.prompt(
-      'Optionale Beschreibung dieser Version (leer lassen für ohne):',
-      ''
-    );
-    if (raw === null) return;  // user cancelled — abort save entirely
+    const description = await askDescription('save');
+    if (description === null) return;  // cancelled: no file, no version
     // Build the new entry IN MEMORY ONLY. We do not mutate currentVersion /
     // versionHistory yet — that happens after the download has actually
     // been initiated, so a serialization or popup-blocker failure can't
@@ -54,7 +52,7 @@ export async function downloadWithEditor(){
     pendingHistory = state.versionHistory.concat([{
       v: pendingVersion,
       t: new Date().toISOString(),
-      m: raw.trim(),
+      m: description,
       s: snapshot,
     }]);
     pendingCommitBaseline = sourceEl.value;
@@ -81,6 +79,10 @@ export async function downloadWithEditor(){
     // tests/speichern.mjs compares the saved file with the built one and fails
     // on whatever is missing here.
     docClone.querySelectorAll('.menu-wrap.open').forEach(el => el.classList.remove('open'));
+    // "Neue Version festschreiben" shakes for 400 ms when nothing changed; a save in that time must not keep it.
+    docClone.querySelectorAll('.shake').forEach(el => el.classList.remove('shake'));
+    // Ctrl+S saves with the version dialog open; the file opens with every dialog closed.
+    docClone.querySelectorAll('dialog[open]').forEach(el => el.removeAttribute('open'));
     // The hamburger panel of a narrow window: the download menu sits inside
     // it, so it is open while the file is saved.
     docClone.querySelectorAll('.header-actions.open').forEach(el => el.classList.remove('open'));
@@ -106,6 +108,9 @@ export async function downloadWithEditor(){
     const previewClone = docClone.querySelector('#preview');
     if (previewClone) previewClone.innerHTML = '';
     // Same for the scrollspy rail — receiver's buildRail() repopulates it on render.
+    // The list of the version dialog is written at each opening; empty as built.
+    const versionListClone = docClone.querySelector('#version-modal .version-modal-body');
+    if (versionListClone) versionListClone.innerHTML = '';
     const railClone = docClone.querySelector('#dokufix-rail');
     if (railClone){ railClone.innerHTML = ''; railClone.classList.remove('has-items'); }
     // Bake the version history into the clone before serializing.
