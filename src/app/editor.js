@@ -1,7 +1,7 @@
-import { sourceEl, btnEl, resetEl } from './dom.js';
+import { sourceEl, btnEl } from './dom.js';
 import { licencesHtml } from './licences.js';
 import { state } from './state.js';
-import { persistDoc, scheduleSave, updateDirtyState } from './persistence.js';
+import { scheduleSave, updateDirtyState } from './persistence.js';
 import { render } from './render.js';
 import { TRANSIENT_ATTR } from './transient.js';
 
@@ -18,17 +18,24 @@ export function registerEditorInput(){
   });
 }
 
-// "Demo zurücksetzen" — restore the immutable demo text (not this file's document, which a download overwrites)
-export function registerReset(){
-  resetEl.addEventListener('click', () => {
-    if (sourceEl.value === state.demoText || confirm('Demo-Text zurücksetzen? Aktuelle Änderungen gehen verloren.')){
-      sourceEl.value = state.demoText;
-      persistDoc();
-      updateDirtyState();
-      render();
-      sourceEl.focus();
+// "Neues Dokument" and "Beispiel laden" in "Mehr" (story 7.5): the whole text
+// of the source is replaced through the textarea's own undo, so `input` fires
+// (draft, state line) and Ctrl+Z brings the text before back. No question.
+function replaceSource(text){
+  sourceEl.focus();
+  if (sourceEl.value !== text){
+    sourceEl.select();
+    if (!document.execCommand(text ? 'insertText' : 'delete', false, text) || sourceEl.value !== text){
+      // No execCommand: no undo, but the draft is saved all the same.
+      sourceEl.value = text;
+      sourceEl.dispatchEvent(new Event('input'));
     }
-  });
+  }
+  render();
+}
+export function registerNewAndSample(){
+  document.getElementById('new-btn').addEventListener('click', () => replaceSource(''));
+  document.getElementById('sample-btn').addEventListener('click', () => replaceSource(state.demoText));
 }
 
 // --- Gliederungsnummerierung (Heading numbering) ----------------

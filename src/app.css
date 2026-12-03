@@ -228,6 +228,7 @@
   .menu .m-title{font-size:14px;font-weight:700;letter-spacing:-0.005em;color:var(--dokufix-on-chrome)}
   .menu .m-sub{font-size:12px;color:var(--dokufix-on-chrome-faint);font-weight:400;line-height:1.4}
   .menu button{white-space:normal}
+  .menu button[hidden]{display:none}
   /* "Mehr": shorter, its entries after a column for the check mark of the
      numbering, a checkbox item. */
   #more-wrap .menu{min-width:240px}
@@ -415,6 +416,11 @@
     body.mode-view .draft-line:not([hidden]){max-width:100%;padding:64px 22px 0}
     body.mode-view .draft-line:not([hidden]) + #preview{padding-top:20px}
   }
+  /* Story 7.5: the hint of an empty editor in the preview, plain muted text in
+     the column, no card; transient, so no download carries it. Edit mode shows
+     its edit paragraphs, read mode its read paragraph. */
+  .empty-hint{color:var(--dokufix-text-muted)}
+  body.mode-view .empty-hint-edit, body:not(.mode-view) .empty-hint-read{display:none}
 
   /* Right-side scrollspy rail, the layout. Its look is a document style and lives
      in #dokufix-doc-css, where the rail is hidden by default. On wide viewports

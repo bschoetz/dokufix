@@ -6,7 +6,7 @@
 // `let` there.
 export const state = {
   demoText: '',   // the demo text, readable
-  demoGz: '',     // the same as the demo block carried it gzipped, '' if it carried text
+  sampleOffered: false, // "Beispiel laden": a demo text and no document of the file's own (story 7.5)
 
   docUuid: '',
 

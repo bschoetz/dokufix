@@ -14,7 +14,7 @@ import { state } from './app/state.js';
 import { loadDocState, sanitizeVersion, isValidEntry, setPersistFailed, updateVersionBadge, registerVersionDialog, updateDirtyState } from './app/persistence.js';
 import { render } from './app/render.js';
 import { registerRailClicks } from './app/rail.js';
-import { registerEditorInput, registerReset, registerNumbering, registerHamburger, registerViewToggle, registerDraftLine, registerLicences, readModeStep } from './app/editor.js';
+import { registerEditorInput, registerNewAndSample, registerNumbering, registerHamburger, registerViewToggle, registerDraftLine, registerLicences, readModeStep } from './app/editor.js';
 import { registerDownloadMenu, menuStep } from './app/downloads/menu.js';
 import { registerSearch, closeSearch, searchStep } from './app/search.js';
 import { registerLargeViewKeys, largeViewStep } from './app/large-view.js';
@@ -52,7 +52,7 @@ registerVersionDialog();
 registerRailClicks();
 registerEditorInput();
 registerImageInput();
-registerReset();
+registerNewAndSample();
 registerDownloadMenu();
 registerNumbering();
 registerHamburger();
@@ -84,8 +84,12 @@ new MutationObserver(() => { if (!inReadMode()) closeSearch(); })
 (async () => {
   const demo = await readTextBlock('dokufix-demo');
   state.demoText = demo.text;
-  state.demoGz = demo.gz;
-  const fallback = (await readTextBlock('dokufix-source')).text || state.demoText;
+  const ownText = (await readTextBlock('dokufix-source')).text;
+  // "Beispiel laden" only in the built file and the showcase: a saved or an
+  // injected file has a document of its own, even one with a demo block (story 7.5).
+  state.sampleOffered = !!demo.text && !ownText;
+  document.getElementById('sample-btn').hidden = !state.sampleOffered;
+  const fallback = ownText || state.demoText;
 
   // Open IDB once up front. If the browser refuses (private mode in some
   // browsers, file:// quirks), surface the banner — but keep going in a

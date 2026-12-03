@@ -155,15 +155,15 @@ export async function downloadWithEditor(){
       versionBadgeClone.title = VERSION_BADGE_TITLE;
     }
 
-    // Write the demo text and the current source into the clone's data blocks,
-    // both gzip-compressed:
-    //   #dokufix-demo    preserved from this session (immutable original demo)
-    //   #dokufix-source  current source content
-    // Receiver's async init decompresses both on load.
+    // A saved file carries no demo text, only its document (story 7.5): the
+    // demo block goes, and so does "Beispiel laden". A file saved before 7.5
+    // whose page runs this script loses its block too; a real pre-7.5 file runs
+    // its own old save and keeps it. The source is written gzip-compressed; the receiver's
+    // async init decompresses it on load.
+    docClone.querySelector('#dokufix-demo')?.remove();
+    const sampleClone = docClone.querySelector('#sample-btn');
+    if (sampleClone) sampleClone.hidden = true;
     const sourceGz    = await gzipB64(sourceEl.value);
-    const demoPayload = state.demoGz || await gzipB64(state.demoText);
-    const demoClone = docClone.querySelector('#dokufix-demo');
-    if (demoClone) demoClone.textContent = encodeJsonForScript({ gz: demoPayload });
     const sourceClone = docClone.querySelector('#dokufix-source');
     if (sourceClone) sourceClone.textContent = encodeJsonForScript({ gz: sourceGz });
 

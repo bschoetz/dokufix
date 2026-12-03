@@ -96,6 +96,20 @@ export const RUNTIME_PASSES = [
 // the console. The queue is makeRenderQueue()'s (src/app/render-queue.js).
 export const render = makeRenderQueue(renderOnce);
 
+const HINT = 'Hier erscheint die Vorschau. Schreiben Sie links Markdown, etwa „# Titel“ für die Überschrift; „Aktualisieren“ oder Strg+Enter zeigt es hier.';
+const SAMPLE_HINT = 'Ein Beispiel mit allem, was dokufix kann: „Mehr ▾“, „Beispiel laden“.';
+const READ_HINT = 'Dieses Dokument ist leer. „Editor ↩“ oben rechts öffnet es zum Schreiben.';
+// Edit mode shows the first ones, read mode the last (app.css): switching modes does not always render.
+function emptyHint(){
+  return [[HINT, 'edit'], ...(state.sampleOffered ? [[SAMPLE_HINT, 'edit']] : []), [READ_HINT, 'read']].map(([text, mode]) => {
+    const p = document.createElement('p');
+    p.className = 'empty-hint empty-hint-' + mode;
+    p.setAttribute(TRANSIENT_ATTR, '');
+    p.textContent = text;
+    return p;
+  });
+}
+
 // Counts the renders, so that the placeholders of the parts are this render's.
 let renders = 0;
 
@@ -112,6 +126,12 @@ async function renderOnce(signal) {
     if (typeof marked === 'undefined'){
       console.error('Markdown error: marked was not loaded');
       previewEl.replaceChildren(buildWarning(document, OFFLINE_TEXT));
+      return;
+    }
+    // An empty editor: the preview says what belongs there, transient, so no
+    // download carries it (story 7.5).
+    if (!source.trim()){
+      previewEl.replaceChildren(...emptyHint());
       return;
     }
     try {

@@ -12,9 +12,10 @@
 // file has to carry the document. The PoC did that by rewriting the text of its
 // own script between comment marks. A build that minifies the script removes
 // the marks, and the saved file then opened without an error and showed the
-// demo text instead of the document. Now the document and the demo text live in
-// two data blocks of the page (#dokufix-source, #dokufix-demo), and nothing
-// reads or rewrites script text. This run is what notices if that breaks again:
+// demo text instead of the document. Now the document lives in a data block of
+// the page (#dokufix-source), the demo text of the built file in another
+// (#dokufix-demo, which a save leaves out, story 7.5), and nothing reads or
+// rewrites script text. This run is what notices if that breaks again:
 // no screenshot would.
 //
 // What it does, per browser, every opening in a browser context of its own, so
@@ -23,22 +24,35 @@
 // the page loads from jsDelivr are served to every context from tests/.cdn/
 // (tests/cdn.mjs):
 //
-//   1. open the file under test          the editor holds the demo text
+//   1. open the file under test          the editor holds the demo text; "Mehr"
+//                                        lists "Neues Dokument", the numbering,
+//                                        "Beispiel laden" (story 7.5)
+//      "Neues Dokument"                  empty, the hint in the preview, Ctrl+Z
+//                                        gives the demo text back
+//      "Neues Dokument", "Beispiel laden" the demo text, its images shown;
+//                                        Ctrl+Z gives the empty text back
 //      type document A, save             → generation 1
 //   2. open generation 1                 the editor holds A, version v1, clean
 //      type document B, save             → generation 2
 //   3. open generation 2                 the editor holds B, version v2; the
 //                                        footer of nur-lesen names v2, after
-//                                        the reset with unsaved changes
-//      "Demo zurücksetzen"               the editor holds the original demo text,
-//                                        and every image it names is shown: a
-//                                        save carries the images of the demo text
-//                                        (both generations hold them in their
-//                                        #dokufix-assets block, by their hash)
-//      the demo text, a document of two  each variant shows a panel per part,
-//      parts, in the three read-only     the image and the footnote; the four
-//      exports and "Mit Editor"          are named <title>-nur-lesen|-schlank|
-//                                        -kompakt|-editor.dokufix.html
+//                                        typing with unsaved changes; "Mehr"
+//                                        has no "Beispiel laden"; "Neues
+//                                        Dokument" empties it, the hint without
+//                                        "Beispiel laden", Ctrl+Z gives B back;
+//                                        neither generation carries an image,
+//                                        as A and B name none
+//      the file under test opened anew:  each variant shows a panel per part,
+//      the demo text, a document of two  the image and the footnote; the four
+//      parts, in the three read-only     are named <title>-nur-lesen|-schlank|
+//      exports and "Mit Editor"          -kompakt|-editor.dokufix.html
+//  3b. generation 1 with a demo block {"gz": …}, shaped as a file saved before
+//      story 7.5 but running this script (a real pre-7.5 file runs its own old
+//      save and keeps its block): it opens with A, no "Beispiel laden"; saved,
+//      no demo block, the built file apart from the listed differences, opens with A
+//  3c. "Neues Dokument" in the file under test, saved: compared with the built
+//      file; it opens empty, in read mode with only the read-mode hint, in edit
+//      mode the hint without "Beispiel laden"; its nur-lesen carries no hint
 //   4. build a copy of src/ whose demo text contains </script>, <!-- and the
 //      like, open it                     the editor holds that text unchanged
 //  4b. one storage, one browser context: a draft of generation 1, then
@@ -68,9 +82,9 @@
 //      and Escape return to it, Ctrl+S saves it and the line goes
 //
 // It also reads the saved files as text: #dokufix-history parses and holds the
-// version description as typed, both text blocks hold {"gz": …} that unpack to
-// the document and to the demo text, and the script is the one of the file
-// under test, byte for byte, in both generations.
+// version description as typed, #dokufix-source holds {"gz": …} that unpacks to
+// the document, there is no #dokufix-demo, and the script is the one of the
+// file under test, byte for byte, in both generations.
 //
 // And it compares each saved file with the file under test as a whole. A save
 // clones the running page, so whatever the page gained while it ran can end up
@@ -139,8 +153,9 @@
 //  11. a file the script for language models writes (skill/dokufix/dokufix.py,
 //      epic 3, story 1): Markdown with CRLF, a lone CR, </script>, <!-- and
 //      umlauts, injected into the built file; opened, the editor holds it with
-//      LF and the preview shows it; saved "Mit Editor" without a change,
-//      `extract` of both files gives the LF text. Then injected into a copy
+//      LF and the preview shows it, "Mehr" offers no "Beispiel laden"; saved
+//      "Mit Editor" without a change, with no demo block, `extract` of both
+//      files gives the LF text. Then injected into a copy
 //      of generation 2 (story 3.8), given an image the blank does not hold, a
 //      document that shows it: it opens with that document, v2, both versions and the image,
 //      its history and assets byte for byte as they were. Then a Markdown
@@ -294,7 +309,8 @@ function differenceInContext(got, want){
 // render are done: the rail is the last thing a render builds.
 // options: { viewport, initScript }, for the states of steps 5 and 6.
 // With options.context, a further page in that context, so with its storage;
-// with options.cancel, a confirmation or a prompt is cancelled instead of accepted.
+// with options.cancel, a confirmation or a prompt is cancelled instead of accepted;
+// with options.empty, a file with an empty document: it waits for the hint, as it has no rail.
 async function open(browser, file, options = {}){
   let context = options.context;
   if (!context){
@@ -306,12 +322,11 @@ async function open(browser, file, options = {}){
   const errors = [], dialogs = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  // The browser's dialogs: "Demo zurücksetzen" and the draft ask for a
-  // confirmation. The version description is the page's own dialog (story 7.3),
+  // The browser's dialogs: the draft asks for a confirmation. The version description is the page's own dialog (story 7.3),
   // answered by describeIfAsked().
   page.on('dialog', d => { dialogs.push(d.message()); return options.cancel && d.type() !== 'alert' ? d.dismiss() : d.accept(); });
   await page.goto(pathToFileURL(file).href);
-  await page.waitForFunction(() => !!document.querySelector('#dokufix-rail.has-items'), null, { timeout: 90000 });
+  await page.waitForFunction(empty => !!document.querySelector(empty ? '#preview .empty-hint' : '#dokufix-rail.has-items'), !!options.empty, { timeout: 90000 });
   return { context, page, errors, dialogs };
 }
 // The images of selector once loaded: shown when they have a width and no missing-asset mark.
@@ -347,6 +362,35 @@ async function editAndSave(page, text, file, numbering = false){
   if (numbering){ await page.click('#more-btn'); await page.click('#numbering-btn'); }
   await saveWithEditor(page, file);
 }
+// "Mehr" in edit mode (story 7.5): which of its items are visible; the menu is closed again.
+async function moreItems(page){
+  if (await page.evaluate(() => document.body.classList.contains('mode-view'))) await page.click('#edit-btn');
+  await page.click('#more-btn');
+  const ids = await page.evaluate(() => [...document.querySelectorAll('#more-wrap .menu button')].filter(b => b.offsetParent !== null).map(b => b.id));
+  await page.keyboard.press('Escape');
+  return ids;
+}
+// Clicks an item of "Mehr", "Neues Dokument" (#new-btn) or "Beispiel laden" (#sample-btn), and waits for the render.
+async function moreItem(page, selector){
+  if (await page.evaluate(() => document.body.classList.contains('mode-view'))) await page.click('#edit-btn');
+  await page.click('#more-btn');
+  await pressAndWaitForRender(page, selector);
+}
+// Ctrl+Z in the source, the browser's undo.
+async function undo(page){
+  await page.focus('#source');
+  await page.keyboard.press('Control+z');
+}
+// The hint of an empty editor in the preview (story 7.5): its visible paragraphs, and whether the preview holds anything else.
+const hintOf = page => page.evaluate(() => ({
+  hint: [...document.querySelectorAll('#preview > p.empty-hint[data-dokufix-transient]')].filter(p => p.getClientRects().length).map(p => p.textContent),
+  alone: [...document.getElementById('preview').children].every(el => el.classList.contains('empty-hint')),
+}));
+// kind: 'sample' and 'plain' in edit mode, with and without the line on "Beispiel laden"; 'read' in read mode.
+const HINT_COUNT = { sample: 2, plain: 1, read: 1 };
+const hintIs = (h, kind) => h.alone && h.hint.length === HINT_COUNT[kind] &&
+  (kind === 'read' ? h.hint[0].startsWith('Dieses Dokument ist leer.') : h.hint[0].startsWith('Hier erscheint die Vorschau.') && (kind === 'plain' || h.hint[1].includes('„Beispiel laden“')));
+
 // Answers the page's dialog for a version description, if it is open: types
 // text and presses key, Enter to save or Escape to cancel. Whether it was open.
 async function describeIfAsked(page, text = DESCRIPTION, key = 'Enter'){
@@ -357,6 +401,7 @@ async function describeIfAsked(page, text = DESCRIPTION, key = 'Enter'){
 }
 // Saves the page as "Mit Editor" into file; gives the name the browser suggests.
 async function saveWithEditor(page, file){
+  if (await page.evaluate(() => document.body.classList.contains('mode-view'))) await page.click('#edit-btn');
   await page.click('#download-btn');
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 60000 }),
@@ -413,8 +458,10 @@ function appScript(html){
 // is not here is a leftover, and the place to remove it is the clean-up of the
 // clone in src/app/downloads/with-editor.js.
 const ALLOWED = [
-  { why: 'the data blocks are what a save writes: history, demo text, document, images',
+  { why: 'the data blocks are what a save writes: history, document, images',
     selector: 'script[type="application/json"]', text: '' },
+  { why: 'the demo text stays in the built file; a saved file carries none (story 7.5)',
+    selector: '#dokufix-demo', remove: true },
   { why: 'the version mark shows the version the file was saved as',
     selector: '#version-btn', text: '' },
   { why: 'heading numbering travels with a saved file (decision of 2026-10-02): the class on <body>',
@@ -437,6 +484,7 @@ async function serialised(browser, file){
       const versionMark = mark ? mark.textContent : null;
       for (const a of allowed){
         for (const el of document.querySelectorAll(a.selector)){
+          if (a.remove){ el.remove(); continue; }
           if ('text' in a) el.textContent = a.text;
           if (a.removeClass) el.classList.remove(a.removeClass);
           if (a.attribute) el.setAttribute(a.attribute[0], a.attribute[1]);
@@ -460,7 +508,7 @@ async function checkAgainstBuiltFile(scope, browser, file, built, version){
     saved.html === built.html, saved.html === built.html ? '' : differenceInContext(saved.html, built.html));
 }
 
-function checkSavedFile(scope, file, original, doc, demo, version){
+function checkSavedFile(scope, file, original, doc, version){
   const html = fs.readFileSync(file, 'utf8');
   let history = null, historyError = '';
   try { history = JSON.parse(dataBlock(html, 'dokufix-history')); }
@@ -472,11 +520,10 @@ function checkSavedFile(scope, file, original, doc, demo, version){
       history.version === version && descriptions.length === version && descriptions.every(m => m === DESCRIPTION),
       JSON.stringify({ version: history.version, descriptions }));
   }
-  const source = blockText(html, 'dokufix-source'), demoBlock = blockText(html, 'dokufix-demo');
+  const source = blockText(html, 'dokufix-source');
   check(scope, 'file: #dokufix-source holds {"gz": …}', source.found && source.gz, JSON.stringify(source).slice(0, 200));
   if (source.gz) same(scope, 'file: #dokufix-source unpacks to the document', source.text, doc);
-  check(scope, 'file: #dokufix-demo holds {"gz": …}', demoBlock.found && demoBlock.gz, JSON.stringify(demoBlock).slice(0, 200));
-  if (demoBlock.gz) same(scope, 'file: #dokufix-demo unpacks to the demo text', demoBlock.text, demo);
+  check(scope, 'file: no #dokufix-demo, a saved file carries no demo text (story 7.5)', !html.includes('id="dokufix-demo"'));
   const script = appScript(html);
   check(scope, 'file: the script is the one of the file under test, byte for byte',
     script !== null && script.length > 10000 && script === appScript(original), script === null ? 'no script found' : script.length + ' characters');
@@ -500,10 +547,30 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     check(scope, 'the editor holds a demo text', demo.length > 0);
     const demoSource = path.join(root, 'src/demo.md');
     if (fs.existsSync(demoSource)) same(scope, 'the demo text is src/demo.md, unchanged', demo, fs.readFileSync(demoSource, 'utf8'));
+    // Story 7.5: "Neues Dokument" and "Beispiel laden", both undone by Ctrl+Z.
+    const builtItems = await moreItems(o.page);
+    same(scope, '"Mehr" lists "Neues Dokument", "Überschriften nummerieren", "Beispiel laden"', builtItems.join(), 'new-btn,numbering-btn,sample-btn');
+    await moreItem(o.page, '#new-btn');
+    let hint = await hintOf(o.page);
+    check(scope, '"Neues Dokument" empties the editor; the preview shows the hint with "Beispiel laden"; the state line says draft',
+      (await state(o.page)).source === '' && hintIs(hint, 'sample') && (await state(o.page)).dirty, JSON.stringify(hint));
+    check(scope, 'no question asked', o.dialogs.length === 0, JSON.stringify(o.dialogs));
+    await undo(o.page);
+    same(scope, 'Ctrl+Z gives the demo text back, character for character', (await state(o.page)).source, demo);
+    await moreItem(o.page, '#new-btn');
+    await moreItem(o.page, '#sample-btn');
+    same(scope, '"Neues Dokument", then "Beispiel laden": the editor holds the demo text', (await state(o.page)).source, demo);
+    check(scope, 'no question asked over the draft either', o.dialogs.length === 0, JSON.stringify(o.dialogs));
+    const sampleImages = await shownImages(o.page, '#preview img');
+    const demoImageCount = new Set(Array.from(demo.matchAll(/#asset-([0-9a-f]{64})/g), m => m[1])).size;
+    check(scope, 'every image of the demo text is shown (' + demoImageCount + ')', demoImageCount > 0 && allShown(sampleImages), JSON.stringify(sampleImages));
+    check(scope, 'the focus is in the source', await o.page.evaluate(() => document.activeElement?.id === 'source'));
+    await undo(o.page);
+    same(scope, 'Ctrl+Z gives the empty text back', (await state(o.page)).source, '');
     await editAndSave(o.page, DOC_A, gen1);
     check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
     await o.context.close();
-    checkSavedFile(name + ' generation 1', gen1, original, DOC_A, demo, 1);
+    checkSavedFile(name + ' generation 1', gen1, original, DOC_A, 1);
     await checkAgainstBuiltFile(name + ' generation 1', browser, gen1, built, 1);
     // Control: the comparison has to notice an element that does not belong there.
     const leftover = path.join(dir, 'generation-1-mit-rest.html');
@@ -523,7 +590,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     await editAndSave(o.page, DOC_B, gen2, true);
     check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
     await o.context.close();
-    checkSavedFile(name + ' generation 2', gen2, original, DOC_B, demo, 2);
+    checkSavedFile(name + ' generation 2', gen2, original, DOC_B, 2);
     await checkAgainstBuiltFile(name + ' generation 2', browser, gen2, built, 2);
 
     // 3. second generation
@@ -538,30 +605,27 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     const clean = await exportFooter(o.page, path.join(dir, 'generation-2-nur-lesen.html'));
     check(scope, 'nur-lesen of the unchanged text: its footer names version 2 and no unsaved changes',
       clean.startsWith('Version 2 · ') && !clean.includes('ungespeichert'), JSON.stringify(clean));
-    await o.page.click('#edit-btn');
-    await o.page.click('#more-btn');
-    await pressAndWaitForRender(o.page, '#reset-btn');
+    check(scope, '"Mehr" offers no "Beispiel laden": the file has a document of its own', (await moreItems(o.page)).join() === 'new-btn,numbering-btn');
+    await moreItem(o.page, '#new-btn');
+    hint = await hintOf(o.page);
+    check(scope, '"Neues Dokument" empties the editor; the preview shows the hint without "Beispiel laden"', (await state(o.page)).source === '' && hintIs(hint, 'plain'), JSON.stringify(hint));
+    await undo(o.page);
+    same(scope, 'Ctrl+Z gives document B back, character for character', (await state(o.page)).source, DOC_B);
+    await o.page.focus('#source');
+    await o.page.keyboard.type('x');
     s = await state(o.page);
-    same(scope, '"Demo zurücksetzen" gives the original demo text', s.source, demo);
     const edited = await exportFooter(o.page, path.join(dir, 'generation-2-nur-lesen-geaendert.html'));
-    check(scope, 'nur-lesen after "Demo zurücksetzen": its footer names version 2 with unsaved changes',
+    check(scope, 'nur-lesen after typing: its footer names version 2 with unsaved changes',
       s.dirty && edited.startsWith('Version 2 · ') && edited.endsWith(' · mit ungespeicherten Änderungen'), JSON.stringify({ dirty: s.dirty, footer: edited }));
-    // The images the demo text names: in the file's block, and shown, although
-    // neither document A nor B names one and the storage is fresh.
-    const demoImages = [...new Set(Array.from(demo.matchAll(/#asset-([0-9a-f]{64})/g), m => m[1]))];
+    // A save carries the images of the document and its versions, none of the demo text: A and B name none.
     for (const [label, file] of [['generation 1', gen1], ['generation 2', gen2]]){
-      const block = fs.readFileSync(file, 'utf8').match(/<script type="application\/json" id="dokufix-assets">([\s\S]*?)<\/script>/);
-      const held = block ? JSON.parse(block[1]) : {};
-      const wrong = demoImages.filter(h => !held[h] || crypto.createHash('sha256').update(Buffer.from(held[h].d, 'base64')).digest('hex') !== h);
-      check(name + ' ' + label, 'the file carries every image the demo text names, its bytes giving its hash (' + demoImages.length + ')', wrong.length === 0, wrong.join(' '));
+      const block = dataBlock(fs.readFileSync(file, 'utf8'), 'dokufix-assets');
+      check(name + ' ' + label, 'the file carries no image, as neither its document nor its history names one', block !== null && Object.keys(JSON.parse(block)).length === 0, (block || '').slice(0, 200));
     }
-    const images = await o.page.evaluate(async () => {
-      const imgs = Array.from(document.querySelectorAll('#preview img'));
-      await Promise.all(imgs.map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })));
-      return imgs.map(img => ({ missing: img.hasAttribute('data-missing-asset'), width: img.naturalWidth, src: img.src.slice(0, 5) }));
-    });
-    check(scope, 'after "Demo zurücksetzen" every image of the demo text is shown, none is a missing-image placeholder (' + demoImages.length + ')',
-      images.length === demoImages.length && images.every(i => !i.missing && i.width > 1 && i.src === 'blob:'), JSON.stringify(images));
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    // The demo text, from a fresh opening of the file under test: it shows the demo text and carries its images.
+    o = await open(browser, opts.file);
     // A document of two parts (epic 3, story 3.3): the demo text, its second
     // part "Sonderfälle" with a header of its own, its image in part 1 and the
     // footnote [^tasten] cited in both parts and defined at the end. Every
@@ -602,6 +666,50 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     check(name + ' Mit Editor with two parts', 'opened, the preview shows a panel for each part, the second right before its heading, the image and the footnote across parts',
       partsPreview.panels === 2 && partsPreview.second.startsWith('Sonderfälle') && partsPreview.footnote && allShown(partsImages), JSON.stringify({ ...partsPreview, images: partsImages }));
     check(name + ' Mit Editor with two parts', 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+
+    // 3b. shaped as a file saved before story 7.5: generation 1 with a demo block
+    // {"gz": …} before its document, running this script (a real pre-7.5 file
+    // runs its own old save and keeps its block). It opens with its document and offers no "Beispiel
+    // laden"; saved again, the demo block is gone, and it opens with its document.
+    scope = name + ' saved before 7.5';
+    const old75 = path.join(dir, 'vor-7-5.html'), old75Saved = path.join(dir, 'vor-7-5-gespeichert.html');
+    const demoBlockGz = '<script type="application/json" id="dokufix-demo">' + JSON.stringify({ gz: zlib.gzipSync(Buffer.from(demo, 'utf8')).toString('base64') }) + '</script>'; // no line break: the comparison keeps the text around the removed block
+    fs.writeFileSync(old75, gen1Text.replace('<script type="application/json" id="dokufix-source">', m => demoBlockGz + m));
+    check(scope, 'the copy carries a demo block', blockText(fs.readFileSync(old75, 'utf8'), 'dokufix-demo').text === demo);
+    o = await open(browser, old75);
+    same(scope, 'opened, the editor holds document A', (await state(o.page)).source, DOC_A);
+    same(scope, '"Mehr" offers no "Beispiel laden"', (await moreItems(o.page)).join(), 'new-btn,numbering-btn');
+    await saveWithEditor(o.page, old75Saved);
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    check(scope, 'saved again, the file has no demo block', !fs.readFileSync(old75Saved, 'utf8').includes('id="dokufix-demo"'));
+    await checkAgainstBuiltFile(scope, browser, old75Saved, built, 1);
+    o = await open(browser, old75Saved);
+    same(scope, 'and opens with document A', (await state(o.page)).source, DOC_A);
+    await o.context.close();
+
+    // 3c. an empty document saved: the file opens empty, with the hint, and offers no "Beispiel laden".
+    scope = name + ' empty document saved';
+    const emptySaved = path.join(dir, 'leer.html');
+    o = await open(browser, opts.file);
+    await moreItem(o.page, '#new-btn');
+    await saveWithEditor(o.page, emptySaved);
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    await checkAgainstBuiltFile(scope, browser, emptySaved, built, 1);
+    o = await open(browser, emptySaved, { empty: true });
+    hint = await hintOf(o.page);
+    const readMode = await o.page.evaluate(() => document.body.classList.contains('mode-view'));
+    check(scope, 'opened, in read mode only the read-mode paragraph of the hint is visible', readMode && hintIs(hint, 'read'), JSON.stringify({ readMode, hint }));
+    same(scope, '"Mehr" offers no "Beispiel laden"', (await moreItems(o.page)).join(), 'new-btn,numbering-btn');
+    hint = await hintOf(o.page);
+    check(scope, 'in edit mode the editor is empty and the hint shows without "Beispiel laden"', (await state(o.page)).source === '' && hintIs(hint, 'plain'), JSON.stringify(hint));
+    // The hint is transient: an export of the empty document does not carry it.
+    const emptyExport = path.join(dir, 'leer-nur-lesen.html');
+    await exportReadonly(o.page, 'readonly-open', emptyExport);
+    check(scope, 'nur-lesen of the empty document carries no hint', !fs.readFileSync(emptyExport, 'utf8').includes('Hier erscheint die Vorschau'));
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
     await o.context.close();
 
     // 4b. one storage for several openings. A draft of generation 1 must not
@@ -1326,7 +1434,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
       same(scope, 'opened, the editor holds the Markdown with LF line endings', s.source, SKRIPT_DOC_LF);
       check(scope, 'the preview shows its heading', s.h1 === 'Vom Skript', JSON.stringify(s.h1));
       check(scope, 'version v0, not marked as changed', s.version === 'v0' && !s.dirty, JSON.stringify({ version: s.version, dirty: s.dirty }));
-      await o.page.click('#edit-btn');
+      same(scope, '"Mehr" offers no "Beispiel laden", though the file carries the demo block of the built file', (await moreItems(o.page)).join(), 'new-btn,numbering-btn');
       await saveWithEditor(o.page, injectedSaved);
       check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
       await o.context.close();
@@ -1336,6 +1444,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         same(scope, 'extract of ' + label + ' returns the Markdown with LF line endings', r.stdout, SKRIPT_DOC_LF);
       }
       check(scope, 'the file saved in the editor holds {"gz": …}', blockText(fs.readFileSync(injectedSaved, 'utf8'), 'dokufix-source').gz === true);
+      check(scope, 'the file saved in the editor has no demo block', !fs.readFileSync(injectedSaved, 'utf8').includes('id="dokufix-demo"'));
     }
     // Into an existing file (story 3.8): a copy of generation 2, v2, given an
     // image of its own that the blank does not hold, gets a document that shows it.

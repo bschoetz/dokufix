@@ -5879,7 +5879,7 @@ async function assertVariant(browser, file, key, exp, results, label){
         await page.click('#download-btn');
         const reachOf = () => page.evaluate(() => {
           const p = document.getElementById('header-actions');
-          // The closed menu "Mehr" holds two more; they are not shown, so not counted.
+          // The closed menu "Mehr" holds more; they are not shown, so not counted.
           const actions = Array.from(p.querySelectorAll('summary, button')).filter(el => el.getClientRects().length);
           const unreachable = [];
           for (const el of actions){
@@ -5906,11 +5906,11 @@ async function assertVariant(browser, file, key, exp, results, label){
         const reach = await reachOf();
         check('edit mode at 600 px, licence view and download menu both open: the panel stays inside the window, and every action in it can be reached by scrolling the panel',
           reach.menuOpen && reach.viewOpen && reach.actions >= 9 && reach.unreachable.length === 0 && reach.inside && !reach.pageScrolled, JSON.stringify(reach));
-        // The same with "Mehr" open in place of the download menu (story 7.2): its two items are reached too.
+        // The same with "Mehr" open in place of the download menu (story 7.2): its items are reached too; the saved file offers no "Beispiel laden" (story 7.5).
         await page.click('#more-btn');
         const more = await reachOf();
         check('edit mode at 600 px, licence view and "Mehr" open: its items, and every other action, can be reached by scrolling the panel',
-          more.menuOpen && more.viewOpen && more.ids.includes('numbering-btn') && more.ids.includes('reset-btn') && more.unreachable.length === 0 && more.inside && !more.pageScrolled, JSON.stringify(more));
+          more.menuOpen && more.viewOpen && more.ids.includes('new-btn') && more.ids.includes('numbering-btn') && !more.ids.includes('sample-btn') && more.unreachable.length === 0 && more.inside && !more.pageScrolled, JSON.stringify(more));
         await page.click('#more-btn');
         await page.click('#header-actions > details.dokufix-licences > summary');
       }
