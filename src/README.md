@@ -1406,7 +1406,7 @@ Until story 2.14 the script was one file of 2111 lines in which every function a
 |---|---|
 | `app.js` | the entry: the library setup (`mermaid.initialize` where Mermaid is there, `marked.use`), the call of every `register…()` in a fixed order, the async init |
 | `app/state.js` | `state`, the values that more than one module assigns to |
-| `app/dom.js` | the elements more than one module works on: `sourceEl`, `previewEl`, `btnEl`, `resetEl` |
+| `app/dom.js` | the elements more than one module works on: `sourceEl`, `previewEl`, `btnEl` |
 | `app/gzip.js` | `gzipB64()`, `ungzipB64()` |
 | `app/idb.js` | the IndexedDB layer (`openDB()`, `idbGetDoc()` and the others) and the storage-error banner |
 | `app/assets.js` | images: the pipeline from a file to a stored asset, resolving `#asset-` references in the rendered HTML, inlining them for the exports, baking and seeding them for `Mit Editor`; and the three ways an image comes in (paste, drop, `+ Bild`) |

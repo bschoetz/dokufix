@@ -164,7 +164,7 @@ export async function persistDoc(){
     console.warn('IDB persist failed:', e);
     if (e instanceof DocConflict && !conflictTold){
       conflictTold = true;
-      alert('Dieses Dokument wurde in einem anderen Tab geändert. Was hier geschrieben wird, speichert der Browser nicht mehr: zum Behalten „Mit Editor“ herunterladen, sonst neu laden.');
+      alert('Dieses Dokument wurde in einem anderen Tab geändert. Was hier geschrieben wird, speichert der Browser nicht mehr: zum Behalten „Als Datei sichern“, sonst neu laden.');
     }
     setPersistFailed(true, conflictTold ? 'Achtung: In einem anderen Tab geändert, dieser Tab speichert nicht mehr im Browser. Neu laden.' : undefined);
     return false;
@@ -241,7 +241,7 @@ function renderVersionModalBody(){
   const body = versionModal && versionModal.querySelector('.version-modal-body');
   if (!body) return;
   if (!state.versionHistory.length){
-    body.innerHTML = '<p class="version-empty">Noch keine Versionen gespeichert. Beim ersten Download „Mit Editor" wird Version 1 angelegt.</p>';
+    body.innerHTML = '<p class="version-empty">Noch keine Versionen gespeichert. Beim ersten „Als Datei sichern“ wird Version 1 angelegt.</p>';
     return;
   }
   const items = [...state.versionHistory].reverse().map(e => {
@@ -281,7 +281,6 @@ export function registerVersionDialog(){
         const description = await askDescription('commit');
         if (description === null) return;
         await commitNewVersion(description);
-        renderVersionModalBody();
       });
     }
   }
@@ -309,19 +308,16 @@ export function updateDirtyState(){
   const dirty = sourceEl.value !== state.cleanBaseline;
   // Clean again (a save): the file's document is the draft, nothing to switch to.
   if (!dirty && state.showFile){ state.showFile = false; render(); }
-  document.body.classList.toggle('is-dirty', dirty);
   // The title of what is shown: the file's document while read mode shows it.
   const title = deriveDocTitle(state.showFile ? state.cleanBaseline : sourceEl.value, '');
   document.title = (dirty ? '● ' : '') + (title ? title + ' – ' : '') + baseTitle;
   if (dirtyBadgeEl){
     // While storage fails the draft is only in this page: the words must not claim a save (story 7.4).
-    dirtyBadgeEl.textContent = !dirty ? CLEAN_BADGE_TEXT
-      : persistFailedFlag ? 'Entwurf · nicht im Browser gesichert · weicht von der Datei ab'
-      : 'Entwurf im Browser gesichert · weicht von der Datei ab';
-    dirtyBadgeEl.title = !dirty ? CLEAN_BADGE_TITLE
-      : (persistFailedFlag
-        ? dirtyBadgeEl.textContent + '. Der Browser speichert den Entwurf nicht; er geht verloren, wenn die Seite geschlossen wird. „Als Datei sichern“ legt ihn als Datei ab.'
-        : dirtyBadgeEl.textContent + '. Der Entwurf liegt im Speicher dieses Browsers, nicht in der Datei. „Als Datei sichern“ legt ihn als Datei ab.');
+    const [text, why] = !dirty ? [CLEAN_BADGE_TEXT, '']
+      : persistFailedFlag ? ['Entwurf · nicht im Browser gesichert · weicht von der Datei ab', 'Der Browser speichert den Entwurf nicht; er geht verloren, wenn die Seite geschlossen wird.']
+      : ['Entwurf im Browser gesichert · weicht von der Datei ab', 'Der Entwurf liegt im Speicher dieses Browsers, nicht in der Datei.'];
+    dirtyBadgeEl.textContent = text;
+    dirtyBadgeEl.title = dirty ? text + '. ' + why + ' „Als Datei sichern“ legt ihn als Datei ab.' : CLEAN_BADGE_TITLE;
   }
   if (draftLineEl){
     draftLineEl.hidden = !dirty;

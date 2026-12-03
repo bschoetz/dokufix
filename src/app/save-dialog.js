@@ -49,14 +49,13 @@ export const saveDialogStep = {
   close: cancel,
 };
 
-// "Sichern" (Enter in the field too), "Abbrechen", the browser's own cancel,
+// "Sichern" (Enter in the field too), "Abbrechen", the browser's own cancel (by `close`),
 // and Ctrl+S (Cmd+S) in the page: what "Als Datei sichern" does, in edit and
 // read mode, with the focus anywhere. Taken from the browser always; a held
 // key and a key while the dialog is open save nothing more.
 export function registerSaveDialog(){
   dialog.querySelector('form').addEventListener('submit', () => settle(field.value.trim()));
   dialog.querySelector('.version-save-cancel').addEventListener('click', cancel);
-  dialog.addEventListener('cancel', () => settle(null));
   // Closed some other way: nothing was said, so nothing is saved. A late
   // `close` of an earlier answer finds the dialog open again and is passed over.
   dialog.addEventListener('close', () => { if (!dialog.open) settle(null); });

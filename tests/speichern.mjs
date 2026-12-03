@@ -339,7 +339,7 @@ const state = page => page.evaluate(() => ({
   source: document.getElementById('source').value,
   h1: (document.querySelector('#preview h1') || { textContent: '' }).textContent,
   version: document.getElementById('version-btn').textContent,
-  dirty: document.body.classList.contains('is-dirty'),
+  dirty: document.getElementById('dirty-badge').textContent !== 'wie in der Datei',
   numbered: document.body.classList.contains('numbered'),
 }));
 // Presses a button that ends in a render, and waits for the render: a marker
@@ -462,6 +462,8 @@ const ALLOWED = [
     selector: 'script[type="application/json"]', text: '' },
   { why: 'the demo text stays in the built file; a saved file carries none (story 7.5)',
     selector: '#dokufix-demo', remove: true },
+  { why: 'and so does the comment that describes the demo block',
+    comment: ' The demo text', remove: true },
   { why: 'the version mark shows the version the file was saved as',
     selector: '#version-btn', text: '' },
   { why: 'heading numbering travels with a saved file (decision of 2026-10-02): the class on <body>',
@@ -483,6 +485,12 @@ async function serialised(browser, file){
       const mark = document.getElementById('version-btn');
       const versionMark = mark ? mark.textContent : null;
       for (const a of allowed){
+        if (a.comment){
+          const walker = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT), found = [];
+          while (walker.nextNode()) if (walker.currentNode.data.startsWith(a.comment)) found.push(walker.currentNode);
+          found.forEach(c => c.remove());
+          continue;
+        }
         for (const el of document.querySelectorAll(a.selector)){
           if (a.remove){ el.remove(); continue; }
           if ('text' in a) el.textContent = a.text;

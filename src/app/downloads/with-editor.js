@@ -7,6 +7,7 @@ import { persistDocAs, updateVersionBadge, baseTitle, updateDirtyState, CLEAN_BA
 import { removeTransient } from '../transient.js';
 import { askDescription } from '../save-dialog.js';
 import { removeRendererLeftovers } from '../diagrams.js';
+import { render } from '../render.js';
 import { safeFilenameBase, triggerDownload, setDownloadInFlight } from './download.js';
 
 // --- Download #1 — full dokufix file (with editor baked in) ---
@@ -22,6 +23,9 @@ function encodeJsonForScript(obj){
 }
 
 export async function downloadWithEditor(){
+  // Read mode may show the file's document (story 7.4); what is saved is the
+  // draft, so the draft is shown behind the dialog.
+  if (state.showFile){ state.showFile = false; updateDirtyState(); render(); }
   if (!state.initDone) return;
   // First save with a location-based fallback UUID: the file gets a real
   // UUID, and the IDB record moves to it after the download (persistDocAs()),
@@ -90,8 +94,6 @@ export async function downloadWithEditor(){
     // The "in-flight" disabled state must not survive into the saved file —
     // receivers must be able to use their download buttons immediately.
     docClone.querySelectorAll('button[disabled]').forEach(b => b.removeAttribute('disabled'));
-    // Receiver will recompute dirty state on init against the new baseline.
-    docClone.querySelector('body')?.classList.remove('is-dirty');
     // Reset the title — strip the leading "● " from dirty-state.
     const titleClone = docClone.querySelector('title');
     if (titleClone) titleClone.textContent = baseTitle;
@@ -115,11 +117,11 @@ export async function downloadWithEditor(){
     const previewClone = docClone.querySelector('#preview');
     if (previewClone) previewClone.innerHTML = '';
     // Same for the scrollspy rail — receiver's buildRail() repopulates it on render.
+    const railClone = docClone.querySelector('#dokufix-rail');
+    if (railClone){ railClone.innerHTML = ''; railClone.classList.remove('has-items'); }
     // The list of the version dialog is written at each opening; empty as built.
     const versionListClone = docClone.querySelector('#version-modal .version-modal-body');
     if (versionListClone) versionListClone.innerHTML = '';
-    const railClone = docClone.querySelector('#dokufix-rail');
-    if (railClone){ railClone.innerHTML = ''; railClone.classList.remove('has-items'); }
     // Bake the version history into the clone before serializing.
     const historyClone = docClone.querySelector('#dokufix-history');
     if (historyClone) historyClone.textContent = historyJson;
@@ -160,7 +162,13 @@ export async function downloadWithEditor(){
     // whose page runs this script loses its block too; a real pre-7.5 file runs
     // its own old save and keeps it. The source is written gzip-compressed; the receiver's
     // async init decompresses it on load.
-    docClone.querySelector('#dokufix-demo')?.remove();
+    const demoClone = docClone.querySelector('#dokufix-demo');
+    if (demoClone){
+      // Its comment in src/index.html, a newline between; a block without it keeps the comment before.
+      const before = demoClone.previousSibling?.previousSibling;
+      if (before?.nodeType === Node.COMMENT_NODE && before.data.startsWith(' The demo text')) before.remove();
+      demoClone.remove();
+    }
     const sampleClone = docClone.querySelector('#sample-btn');
     if (sampleClone) sampleClone.hidden = true;
     const sourceGz    = await gzipB64(sourceEl.value);
