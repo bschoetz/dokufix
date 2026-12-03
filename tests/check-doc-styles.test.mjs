@@ -71,7 +71,7 @@ fails('#preview descendant rule in the export frame', inFile(FRAME_FILE, FRAME, 
 fails('dokufix- rule in the export frame', inFile(FRAME_FILE, FRAME, FRAME + '.dokufix-x{color:red}\n'), /src\/app\/downloads\/export-body\.js line \d+, the export frame.*"\.dokufix-x"/);
 fails('document rule with an ancestor in the export frame', inFile(FRAME_FILE, FRAME, FRAME + '.reader-body h5{color:red}\n'), /src\/app\/downloads\/export-body\.js line \d+, the export frame.*"\.reader-body h5"/);
 fails('unprefixed document construct in the app stylesheet', prepend('app.css', '.footnotes li{color:red}\n'), /src\/app\.css line 1, the app stylesheet: "\.footnotes li".*\.footnotes/);
-// The link "license information" is frame, and its selectors are listed one by
+// The link "Lizenzhinweise" is frame, and its selectors are listed one by
 // one in the check. A rule of it that is not listed fails like any other.
 fails('unlisted licence name in the app stylesheet', prepend('app.css', '.dokufix-licences-x{color:red}\n'), /src\/app\.css line 1, the app stylesheet: "\.dokufix-licences-x" uses \.dokufix-licences-x/);
 fails('unlisted licence rule in the export frame', inFile(FRAME_FILE, FRAME, FRAME + '.dokufix-licences h5{color:red}\n'), /src\/app\/downloads\/export-body\.js line \d+, the export frame.*"\.dokufix-licences h5"/);

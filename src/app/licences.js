@@ -2,7 +2,7 @@ import { escapeHtml } from './html.js';
 
 // --- Licence information ---------------------------------------------------
 // What a dokufix file loads or carries that is somebody else's work, and under
-// which licence: the list behind the link "license information". It is the one
+// which licence: the list behind the link "Lizenzhinweise". It is the one
 // place the notices stand in. The editor puts the element into its toolbar and
 // into the page of its read mode (registerLicences() in editor.js); every
 // read-only export writes it into its own page (the readonly-*.js modules).
@@ -115,7 +115,7 @@ export const LICENCE_TEXTS = {
 export const OWN = { name: 'dokufix', licence: 'MIT', copyright: ['Copyright (c) 2026 Benjamin Schötz'] };
 
 export const LICENCES_CLASS = 'dokufix-licences';
-export const LICENCES_LINK_TEXT = 'license information';
+export const LICENCES_LINK_TEXT = 'Lizenzhinweise';
 
 // "a", "a and b", "a, b and c".
 function listed(names){
@@ -154,7 +154,7 @@ export function licencesHtml(notices = NOTICES, texts = LICENCE_TEXTS, own = OWN
   const usage = usageSentence(notices);
   return '<details class="' + LICENCES_CLASS + '"><summary>' + LICENCES_LINK_TEXT + '</summary>' +
     '<div class="' + LICENCES_CLASS + '-view">' +
-    '<p><strong>License information</strong></p>' +
+    '<p><strong>' + LICENCES_LINK_TEXT + '</strong></p>' +
     '<p><strong>' + escapeHtml(own.name) + '</strong>, ' + escapeHtml(texts[own.licence] ? texts[own.licence].title : own.licence) +
       own.copyright.map(line => '<br>' + escapeHtml(line)).join('') + '</p>' +
     (usage ? '<p>' + escapeHtml(usage) + '</p>' : '') +

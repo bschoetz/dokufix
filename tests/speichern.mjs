@@ -12,9 +12,10 @@
 // file has to carry the document. The PoC did that by rewriting the text of its
 // own script between comment marks. A build that minifies the script removes
 // the marks, and the saved file then opened without an error and showed the
-// demo text instead of the document. Now the document and the demo text live in
-// two data blocks of the page (#dokufix-source, #dokufix-demo), and nothing
-// reads or rewrites script text. This run is what notices if that breaks again:
+// demo text instead of the document. Now the document lives in a data block of
+// the page (#dokufix-source), the demo text of the built file in another
+// (#dokufix-demo, which a save leaves out, story 7.5), and nothing reads or
+// rewrites script text. This run is what notices if that breaks again:
 // no screenshot would.
 //
 // What it does, per browser, every opening in a browser context of its own, so
@@ -23,22 +24,35 @@
 // the page loads from jsDelivr are served to every context from tests/.cdn/
 // (tests/cdn.mjs):
 //
-//   1. open the file under test          the editor holds the demo text
+//   1. open the file under test          the editor holds the demo text; "Mehr"
+//                                        lists "Neues Dokument", the numbering,
+//                                        "Beispiel laden" (story 7.5)
+//      "Neues Dokument"                  empty, the hint in the preview, Ctrl+Z
+//                                        gives the demo text back
+//      "Neues Dokument", "Beispiel laden" the demo text, its images shown;
+//                                        Ctrl+Z gives the empty text back
 //      type document A, save             → generation 1
 //   2. open generation 1                 the editor holds A, version v1, clean
 //      type document B, save             → generation 2
 //   3. open generation 2                 the editor holds B, version v2; the
 //                                        footer of nur-lesen names v2, after
-//                                        the reset with unsaved changes
-//      "Demo zurücksetzen"               the editor holds the original demo text,
-//                                        and every image it names is shown: a
-//                                        save carries the images of the demo text
-//                                        (both generations hold them in their
-//                                        #dokufix-assets block, by their hash)
-//      the demo text, a document of two  each variant shows a panel per part,
-//      parts, in the three read-only     the image and the footnote; the four
-//      exports and "Mit Editor"          are named <title>-nur-lesen|-schlank|
-//                                        -kompakt|-editor.dokufix.html
+//                                        typing with unsaved changes; "Mehr"
+//                                        has no "Beispiel laden"; "Neues
+//                                        Dokument" empties it, the hint without
+//                                        "Beispiel laden", Ctrl+Z gives B back;
+//                                        neither generation carries an image,
+//                                        as A and B name none
+//      the file under test opened anew:  each variant shows a panel per part,
+//      the demo text, a document of two  the image and the footnote; the four
+//      parts, in the three read-only     are named <title>-nur-lesen|-schlank|
+//      exports and "Mit Editor"          -kompakt|-editor.dokufix.html
+//  3b. generation 1 with a demo block {"gz": …}, shaped as a file saved before
+//      story 7.5 but running this script (a real pre-7.5 file runs its own old
+//      save and keeps its block): it opens with A, no "Beispiel laden"; saved,
+//      no demo block, the built file apart from the listed differences, opens with A
+//  3c. "Neues Dokument" in the file under test, saved: compared with the built
+//      file; it opens empty, in read mode with only the read-mode hint, in edit
+//      mode the hint without "Beispiel laden"; its nur-lesen carries no hint
 //   4. build a copy of src/ whose demo text contains </script>, <!-- and the
 //      like, open it                     the editor holds that text unchanged
 //  4b. one storage, one browser context: a draft of generation 1, then
@@ -55,11 +69,22 @@
 //      without it shows the file's document; v2 stays either way; the file
 //      not changed opens with the draft, and so does it after a save of v2
 //      elsewhere; a record without fileSource as before
+//  4f. the page's dialog for the description (story 7.3): Ctrl+S in edit mode
+//      opens it, a second Ctrl+S and a held one do nothing more, Enter on the
+//      empty field saves without a description, Ctrl+S without changes saves
+//      at once; "Neue Version festschreiben" opens it with its own texts,
+//      Escape commits nothing, the built texts come back; in read mode with
+//      the search open it lies over it and Escape closes it alone; the file
+//      saved from there is the built one
+//  4g. the state line and the line over a draft (story 7.4): a draft of
+//      generation 1 opened again shows in read mode with the line, its button
+//      shows the file's document and keeps the draft, a reload, "Editor ↩"
+//      and Escape return to it, Ctrl+S saves it and the line goes
 //
 // It also reads the saved files as text: #dokufix-history parses and holds the
-// version description as typed, both text blocks hold {"gz": …} that unpack to
-// the document and to the demo text, and the script is the one of the file
-// under test, byte for byte, in both generations.
+// version description as typed, #dokufix-source holds {"gz": …} that unpacks to
+// the document, there is no #dokufix-demo, and the script is the one of the
+// file under test, byte for byte, in both generations.
 //
 // And it compares each saved file with the file under test as a whole. A save
 // clones the running page, so whatever the page gained while it ran can end up
@@ -88,7 +113,7 @@
 //      switch for it
 //      After the save: the banner lies over the "Editor" button, its close
 //      button hides it, and the "Editor" button can then be clicked
-//   7. the view of the link "license information" open, in read mode and in
+//   7. the view of the link "Lizenzhinweise" open, in read mode and in
 //      the toolbar. Both elements are made by the script and marked transient,
 //      so the saved file has neither; opened, it makes them again, closed
 //   8. the search panel open in read mode, with a term and its results, the
@@ -128,8 +153,9 @@
 //  11. a file the script for language models writes (skill/dokufix/dokufix.py,
 //      epic 3, story 1): Markdown with CRLF, a lone CR, </script>, <!-- and
 //      umlauts, injected into the built file; opened, the editor holds it with
-//      LF and the preview shows it; saved "Mit Editor" without a change,
-//      `extract` of both files gives the LF text. Then injected into a copy
+//      LF and the preview shows it, "Mehr" offers no "Beispiel laden"; saved
+//      "Mit Editor" without a change, with no demo block, `extract` of both
+//      files gives the LF text. Then injected into a copy
 //      of generation 2 (story 3.8), given an image the blank does not hold, a
 //      document that shows it: it opens with that document, v2, both versions and the image,
 //      its history and assets byte for byte as they were. Then a Markdown
@@ -283,7 +309,8 @@ function differenceInContext(got, want){
 // render are done: the rail is the last thing a render builds.
 // options: { viewport, initScript }, for the states of steps 5 and 6.
 // With options.context, a further page in that context, so with its storage;
-// with options.cancel, a confirmation or a prompt is cancelled instead of accepted.
+// with options.cancel, a confirmation or a prompt is cancelled instead of accepted;
+// with options.empty, a file with an empty document: it waits for the hint, as it has no rail.
 async function open(browser, file, options = {}){
   let context = options.context;
   if (!context){
@@ -295,10 +322,11 @@ async function open(browser, file, options = {}){
   const errors = [], dialogs = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  // "Mit Editor" asks for a version description, "Demo zurücksetzen" for a confirmation.
-  page.on('dialog', d => { dialogs.push(d.message()); return options.cancel && d.type() !== 'alert' ? d.dismiss() : d.type() === 'prompt' ? d.accept(DESCRIPTION) : d.accept(); });
+  // The browser's dialogs: the draft asks for a confirmation. The version description is the page's own dialog (story 7.3),
+  // answered by describeIfAsked().
+  page.on('dialog', d => { dialogs.push(d.message()); return options.cancel && d.type() !== 'alert' ? d.dismiss() : d.accept(); });
   await page.goto(pathToFileURL(file).href);
-  await page.waitForFunction(() => !!document.querySelector('#dokufix-rail.has-items'), null, { timeout: 90000 });
+  await page.waitForFunction(empty => !!document.querySelector(empty ? '#preview .empty-hint' : '#dokufix-rail.has-items'), !!options.empty, { timeout: 90000 });
   return { context, page, errors, dialogs };
 }
 // The images of selector once loaded: shown when they have a width and no missing-asset mark.
@@ -311,7 +339,7 @@ const state = page => page.evaluate(() => ({
   source: document.getElementById('source').value,
   h1: (document.querySelector('#preview h1') || { textContent: '' }).textContent,
   version: document.getElementById('version-btn').textContent,
-  dirty: document.body.classList.contains('is-dirty'),
+  dirty: document.getElementById('dirty-badge').textContent !== 'wie in der Datei',
   numbered: document.body.classList.contains('numbered'),
 }));
 // Presses a button that ends in a render, and waits for the render: a marker
@@ -331,15 +359,53 @@ async function editAndSave(page, text, file, numbering = false){
   if (await page.evaluate(() => document.body.classList.contains('mode-view'))) await page.click('#edit-btn');
   await page.fill('#source', text);
   await pressAndWaitForRender(page, '#render-btn');
-  if (numbering) await page.click('#numbering-btn');
+  if (numbering){ await page.click('#more-btn'); await page.click('#numbering-btn'); }
   await saveWithEditor(page, file);
+}
+// "Mehr" in edit mode (story 7.5): which of its items are visible; the menu is closed again.
+async function moreItems(page){
+  if (await page.evaluate(() => document.body.classList.contains('mode-view'))) await page.click('#edit-btn');
+  await page.click('#more-btn');
+  const ids = await page.evaluate(() => [...document.querySelectorAll('#more-wrap .menu button')].filter(b => b.offsetParent !== null).map(b => b.id));
+  await page.keyboard.press('Escape');
+  return ids;
+}
+// Clicks an item of "Mehr", "Neues Dokument" (#new-btn) or "Beispiel laden" (#sample-btn), and waits for the render.
+async function moreItem(page, selector){
+  if (await page.evaluate(() => document.body.classList.contains('mode-view'))) await page.click('#edit-btn');
+  await page.click('#more-btn');
+  await pressAndWaitForRender(page, selector);
+}
+// Ctrl+Z in the source, the browser's undo.
+async function undo(page){
+  await page.focus('#source');
+  await page.keyboard.press('Control+z');
+}
+// The hint of an empty editor in the preview (story 7.5): its visible paragraphs, and whether the preview holds anything else.
+const hintOf = page => page.evaluate(() => ({
+  hint: [...document.querySelectorAll('#preview > p.empty-hint[data-dokufix-transient]')].filter(p => p.getClientRects().length).map(p => p.textContent),
+  alone: [...document.getElementById('preview').children].every(el => el.classList.contains('empty-hint')),
+}));
+// kind: 'sample' and 'plain' in edit mode, with and without the line on "Beispiel laden"; 'read' in read mode.
+const HINT_COUNT = { sample: 2, plain: 1, read: 1 };
+const hintIs = (h, kind) => h.alone && h.hint.length === HINT_COUNT[kind] &&
+  (kind === 'read' ? h.hint[0].startsWith('Dieses Dokument ist leer.') : h.hint[0].startsWith('Hier erscheint die Vorschau.') && (kind === 'plain' || h.hint[1].includes('„Beispiel laden“')));
+
+// Answers the page's dialog for a version description, if it is open: types
+// text and presses key, Enter to save or Escape to cancel. Whether it was open.
+async function describeIfAsked(page, text = DESCRIPTION, key = 'Enter'){
+  if (!await page.evaluate(() => document.getElementById('save-dialog').open)) return false;
+  await page.fill('#save-description', text);
+  await page.press('#save-description', key);
+  return true;
 }
 // Saves the page as "Mit Editor" into file; gives the name the browser suggests.
 async function saveWithEditor(page, file){
+  if (await page.evaluate(() => document.body.classList.contains('mode-view'))) await page.click('#edit-btn');
   await page.click('#download-btn');
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 60000 }),
-    page.click('button[data-download="full"]'),
+    page.click('.menu button[data-download="full"]').then(() => describeIfAsked(page)),
   ]);
   await download.saveAs(file);
   await page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
@@ -349,7 +415,7 @@ async function saveWithEditor(page, file){
 async function exportReadonly(page, kind, file){
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 60000 }),
-    page.evaluate(k => document.querySelector('button[data-download="' + k + '"]').click(), kind),
+    page.evaluate(k => document.querySelector('.menu button[data-download="' + k + '"]').click(), kind),
   ]);
   await download.saveAs(file);
   await page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
@@ -392,14 +458,18 @@ function appScript(html){
 // is not here is a leftover, and the place to remove it is the clean-up of the
 // clone in src/app/downloads/with-editor.js.
 const ALLOWED = [
-  { why: 'the data blocks are what a save writes: history, demo text, document, images',
+  { why: 'the data blocks are what a save writes: history, document, images',
     selector: 'script[type="application/json"]', text: '' },
+  { why: 'the demo text stays in the built file; a saved file carries none (story 7.5)',
+    selector: '#dokufix-demo', remove: true },
+  { why: 'and so does the comment that describes the demo block',
+    comment: ' The demo text', remove: true },
   { why: 'the version mark shows the version the file was saved as',
     selector: '#version-btn', text: '' },
   { why: 'heading numbering travels with a saved file (decision of 2026-10-02): the class on <body>',
     selector: 'body', removeClass: 'numbered' },
   { why: 'heading numbering, as above: the state of its button',
-    selector: '#numbering-btn', removeClass: 'toggle-on', attribute: ['aria-pressed', 'false'] },
+    selector: '#numbering-btn', attribute: ['aria-checked', 'false'] },
   { why: 'where "hidden" stands among the attributes of the storage banner: a banner that was shown lost the attribute, and the save puts it back behind the others. That it is there is compared',
     selector: '#storage-error', lastAttribute: 'hidden' },
 ];
@@ -415,7 +485,14 @@ async function serialised(browser, file){
       const mark = document.getElementById('version-btn');
       const versionMark = mark ? mark.textContent : null;
       for (const a of allowed){
+        if (a.comment){
+          const walker = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT), found = [];
+          while (walker.nextNode()) if (walker.currentNode.data.startsWith(a.comment)) found.push(walker.currentNode);
+          found.forEach(c => c.remove());
+          continue;
+        }
         for (const el of document.querySelectorAll(a.selector)){
+          if (a.remove){ el.remove(); continue; }
           if ('text' in a) el.textContent = a.text;
           if (a.removeClass) el.classList.remove(a.removeClass);
           if (a.attribute) el.setAttribute(a.attribute[0], a.attribute[1]);
@@ -439,7 +516,7 @@ async function checkAgainstBuiltFile(scope, browser, file, built, version){
     saved.html === built.html, saved.html === built.html ? '' : differenceInContext(saved.html, built.html));
 }
 
-function checkSavedFile(scope, file, original, doc, demo, version){
+function checkSavedFile(scope, file, original, doc, version){
   const html = fs.readFileSync(file, 'utf8');
   let history = null, historyError = '';
   try { history = JSON.parse(dataBlock(html, 'dokufix-history')); }
@@ -451,11 +528,10 @@ function checkSavedFile(scope, file, original, doc, demo, version){
       history.version === version && descriptions.length === version && descriptions.every(m => m === DESCRIPTION),
       JSON.stringify({ version: history.version, descriptions }));
   }
-  const source = blockText(html, 'dokufix-source'), demoBlock = blockText(html, 'dokufix-demo');
+  const source = blockText(html, 'dokufix-source');
   check(scope, 'file: #dokufix-source holds {"gz": …}', source.found && source.gz, JSON.stringify(source).slice(0, 200));
   if (source.gz) same(scope, 'file: #dokufix-source unpacks to the document', source.text, doc);
-  check(scope, 'file: #dokufix-demo holds {"gz": …}', demoBlock.found && demoBlock.gz, JSON.stringify(demoBlock).slice(0, 200));
-  if (demoBlock.gz) same(scope, 'file: #dokufix-demo unpacks to the demo text', demoBlock.text, demo);
+  check(scope, 'file: no #dokufix-demo, a saved file carries no demo text (story 7.5)', !html.includes('id="dokufix-demo"'));
   const script = appScript(html);
   check(scope, 'file: the script is the one of the file under test, byte for byte',
     script !== null && script.length > 10000 && script === appScript(original), script === null ? 'no script found' : script.length + ' characters');
@@ -479,10 +555,30 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     check(scope, 'the editor holds a demo text', demo.length > 0);
     const demoSource = path.join(root, 'src/demo.md');
     if (fs.existsSync(demoSource)) same(scope, 'the demo text is src/demo.md, unchanged', demo, fs.readFileSync(demoSource, 'utf8'));
+    // Story 7.5: "Neues Dokument" and "Beispiel laden", both undone by Ctrl+Z.
+    const builtItems = await moreItems(o.page);
+    same(scope, '"Mehr" lists "Neues Dokument", "Überschriften nummerieren", "Beispiel laden"', builtItems.join(), 'new-btn,numbering-btn,sample-btn');
+    await moreItem(o.page, '#new-btn');
+    let hint = await hintOf(o.page);
+    check(scope, '"Neues Dokument" empties the editor; the preview shows the hint with "Beispiel laden"; the state line says draft',
+      (await state(o.page)).source === '' && hintIs(hint, 'sample') && (await state(o.page)).dirty, JSON.stringify(hint));
+    check(scope, 'no question asked', o.dialogs.length === 0, JSON.stringify(o.dialogs));
+    await undo(o.page);
+    same(scope, 'Ctrl+Z gives the demo text back, character for character', (await state(o.page)).source, demo);
+    await moreItem(o.page, '#new-btn');
+    await moreItem(o.page, '#sample-btn');
+    same(scope, '"Neues Dokument", then "Beispiel laden": the editor holds the demo text', (await state(o.page)).source, demo);
+    check(scope, 'no question asked over the draft either', o.dialogs.length === 0, JSON.stringify(o.dialogs));
+    const sampleImages = await shownImages(o.page, '#preview img');
+    const demoImageCount = new Set(Array.from(demo.matchAll(/#asset-([0-9a-f]{64})/g), m => m[1])).size;
+    check(scope, 'every image of the demo text is shown (' + demoImageCount + ')', demoImageCount > 0 && allShown(sampleImages), JSON.stringify(sampleImages));
+    check(scope, 'the focus is in the source', await o.page.evaluate(() => document.activeElement?.id === 'source'));
+    await undo(o.page);
+    same(scope, 'Ctrl+Z gives the empty text back', (await state(o.page)).source, '');
     await editAndSave(o.page, DOC_A, gen1);
     check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
     await o.context.close();
-    checkSavedFile(name + ' generation 1', gen1, original, DOC_A, demo, 1);
+    checkSavedFile(name + ' generation 1', gen1, original, DOC_A, 1);
     await checkAgainstBuiltFile(name + ' generation 1', browser, gen1, built, 1);
     // Control: the comparison has to notice an element that does not belong there.
     const leftover = path.join(dir, 'generation-1-mit-rest.html');
@@ -502,7 +598,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     await editAndSave(o.page, DOC_B, gen2, true);
     check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
     await o.context.close();
-    checkSavedFile(name + ' generation 2', gen2, original, DOC_B, demo, 2);
+    checkSavedFile(name + ' generation 2', gen2, original, DOC_B, 2);
     await checkAgainstBuiltFile(name + ' generation 2', browser, gen2, built, 2);
 
     // 3. second generation
@@ -517,29 +613,27 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     const clean = await exportFooter(o.page, path.join(dir, 'generation-2-nur-lesen.html'));
     check(scope, 'nur-lesen of the unchanged text: its footer names version 2 and no unsaved changes',
       clean.startsWith('Version 2 · ') && !clean.includes('ungespeichert'), JSON.stringify(clean));
-    await o.page.click('#edit-btn');
-    await pressAndWaitForRender(o.page, '#reset-btn');
+    check(scope, '"Mehr" offers no "Beispiel laden": the file has a document of its own', (await moreItems(o.page)).join() === 'new-btn,numbering-btn');
+    await moreItem(o.page, '#new-btn');
+    hint = await hintOf(o.page);
+    check(scope, '"Neues Dokument" empties the editor; the preview shows the hint without "Beispiel laden"', (await state(o.page)).source === '' && hintIs(hint, 'plain'), JSON.stringify(hint));
+    await undo(o.page);
+    same(scope, 'Ctrl+Z gives document B back, character for character', (await state(o.page)).source, DOC_B);
+    await o.page.focus('#source');
+    await o.page.keyboard.type('x');
     s = await state(o.page);
-    same(scope, '"Demo zurücksetzen" gives the original demo text', s.source, demo);
     const edited = await exportFooter(o.page, path.join(dir, 'generation-2-nur-lesen-geaendert.html'));
-    check(scope, 'nur-lesen after "Demo zurücksetzen": its footer names version 2 with unsaved changes',
+    check(scope, 'nur-lesen after typing: its footer names version 2 with unsaved changes',
       s.dirty && edited.startsWith('Version 2 · ') && edited.endsWith(' · mit ungespeicherten Änderungen'), JSON.stringify({ dirty: s.dirty, footer: edited }));
-    // The images the demo text names: in the file's block, and shown, although
-    // neither document A nor B names one and the storage is fresh.
-    const demoImages = [...new Set(Array.from(demo.matchAll(/#asset-([0-9a-f]{64})/g), m => m[1]))];
+    // A save carries the images of the document and its versions, none of the demo text: A and B name none.
     for (const [label, file] of [['generation 1', gen1], ['generation 2', gen2]]){
-      const block = fs.readFileSync(file, 'utf8').match(/<script type="application\/json" id="dokufix-assets">([\s\S]*?)<\/script>/);
-      const held = block ? JSON.parse(block[1]) : {};
-      const wrong = demoImages.filter(h => !held[h] || crypto.createHash('sha256').update(Buffer.from(held[h].d, 'base64')).digest('hex') !== h);
-      check(name + ' ' + label, 'the file carries every image the demo text names, its bytes giving its hash (' + demoImages.length + ')', wrong.length === 0, wrong.join(' '));
+      const block = dataBlock(fs.readFileSync(file, 'utf8'), 'dokufix-assets');
+      check(name + ' ' + label, 'the file carries no image, as neither its document nor its history names one', block !== null && Object.keys(JSON.parse(block)).length === 0, (block || '').slice(0, 200));
     }
-    const images = await o.page.evaluate(async () => {
-      const imgs = Array.from(document.querySelectorAll('#preview img'));
-      await Promise.all(imgs.map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })));
-      return imgs.map(img => ({ missing: img.hasAttribute('data-missing-asset'), width: img.naturalWidth, src: img.src.slice(0, 5) }));
-    });
-    check(scope, 'after "Demo zurücksetzen" every image of the demo text is shown, none is a missing-image placeholder (' + demoImages.length + ')',
-      images.length === demoImages.length && images.every(i => !i.missing && i.width > 1 && i.src === 'blob:'), JSON.stringify(images));
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    // The demo text, from a fresh opening of the file under test: it shows the demo text and carries its images.
+    o = await open(browser, opts.file);
     // A document of two parts (epic 3, story 3.3): the demo text, its second
     // part "Sonderfälle" with a header of its own, its image in part 1 and the
     // footnote [^tasten] cited in both parts and defined at the end. Every
@@ -582,6 +676,50 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     check(name + ' Mit Editor with two parts', 'no page error', o.errors.length === 0, o.errors.join(' | '));
     await o.context.close();
 
+    // 3b. shaped as a file saved before story 7.5: generation 1 with a demo block
+    // {"gz": …} before its document, running this script (a real pre-7.5 file
+    // runs its own old save and keeps its block). It opens with its document and offers no "Beispiel
+    // laden"; saved again, the demo block is gone, and it opens with its document.
+    scope = name + ' saved before 7.5';
+    const old75 = path.join(dir, 'vor-7-5.html'), old75Saved = path.join(dir, 'vor-7-5-gespeichert.html');
+    const demoBlockGz = '<script type="application/json" id="dokufix-demo">' + JSON.stringify({ gz: zlib.gzipSync(Buffer.from(demo, 'utf8')).toString('base64') }) + '</script>'; // no line break: the comparison keeps the text around the removed block
+    fs.writeFileSync(old75, gen1Text.replace('<script type="application/json" id="dokufix-source">', m => demoBlockGz + m));
+    check(scope, 'the copy carries a demo block', blockText(fs.readFileSync(old75, 'utf8'), 'dokufix-demo').text === demo);
+    o = await open(browser, old75);
+    same(scope, 'opened, the editor holds document A', (await state(o.page)).source, DOC_A);
+    same(scope, '"Mehr" offers no "Beispiel laden"', (await moreItems(o.page)).join(), 'new-btn,numbering-btn');
+    await saveWithEditor(o.page, old75Saved);
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    check(scope, 'saved again, the file has no demo block', !fs.readFileSync(old75Saved, 'utf8').includes('id="dokufix-demo"'));
+    await checkAgainstBuiltFile(scope, browser, old75Saved, built, 1);
+    o = await open(browser, old75Saved);
+    same(scope, 'and opens with document A', (await state(o.page)).source, DOC_A);
+    await o.context.close();
+
+    // 3c. an empty document saved: the file opens empty, with the hint, and offers no "Beispiel laden".
+    scope = name + ' empty document saved';
+    const emptySaved = path.join(dir, 'leer.html');
+    o = await open(browser, opts.file);
+    await moreItem(o.page, '#new-btn');
+    await saveWithEditor(o.page, emptySaved);
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    await checkAgainstBuiltFile(scope, browser, emptySaved, built, 1);
+    o = await open(browser, emptySaved, { empty: true });
+    hint = await hintOf(o.page);
+    const readMode = await o.page.evaluate(() => document.body.classList.contains('mode-view'));
+    check(scope, 'opened, in read mode only the read-mode paragraph of the hint is visible', readMode && hintIs(hint, 'read'), JSON.stringify({ readMode, hint }));
+    same(scope, '"Mehr" offers no "Beispiel laden"', (await moreItems(o.page)).join(), 'new-btn,numbering-btn');
+    hint = await hintOf(o.page);
+    check(scope, 'in edit mode the editor is empty and the hint shows without "Beispiel laden"', (await state(o.page)).source === '' && hintIs(hint, 'plain'), JSON.stringify(hint));
+    // The hint is transient: an export of the empty document does not carry it.
+    const emptyExport = path.join(dir, 'leer-nur-lesen.html');
+    await exportReadonly(o.page, 'readonly-open', emptyExport);
+    check(scope, 'nur-lesen of the empty document carries no hint', !fs.readFileSync(emptyExport, 'utf8').includes('Hier erscheint die Vorschau'));
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+
     // 4b. one storage for several openings. A draft of generation 1 must not
     // hide generation 2, a later version of the same document. Then two tabs
     // of generation 2: the first writes v3, the second types after it and
@@ -608,6 +746,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     await tab1.page.fill('#source', DOC_A);
     await tab1.page.click('#version-btn');
     await tab1.page.click('#commit-btn');
+    await describeIfAsked(tab1.page);
     await tab1.page.waitForFunction(() => document.getElementById('version-btn').textContent === 'v3');
     await tab2.page.click('#edit-btn');
     await tab2.page.fill('#source', DOC_B + '\n\nTippen im zweiten Tab');
@@ -630,14 +769,20 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     // 4c. the first save of a file without a UUID, cancelled at the version
     // description: the draft stays where the next opening looks for it.
     scope = name + ' first save cancelled';
-    o = await open(browser, opts.file, { cancel: true });
+    o = await open(browser, opts.file);
     await o.page.click('#edit-btn');
     await o.page.fill('#source', DOC_A);
     await o.page.waitForTimeout(1000);  // the save after typing waits 250 ms
+    let downloads = 0;
+    o.page.on('download', () => downloads++);
     await o.page.click('#download-btn');
-    await Promise.all([o.page.waitForEvent('dialog'), o.page.click('button[data-download="full"]')]);
+    await o.page.click('.menu button[data-download="full"]');
+    const askedFirst = await describeIfAsked(o.page, DESCRIPTION, 'Escape');
     await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
-    check(scope, 'it asked for the description', o.dialogs.length === 1, JSON.stringify(o.dialogs));
+    await o.page.waitForTimeout(500);   // a download that started after all would show up by now
+    const cancelled = await o.page.evaluate(() => ({ open: document.getElementById('save-dialog').open, version: document.getElementById('version-btn').textContent }));
+    check(scope, 'it asked for the description; Escape closed the dialog, no download, the version unchanged',
+      askedFirst && !cancelled.open && cancelled.version === 'v0' && downloads === 0 && o.dialogs.length === 0, JSON.stringify({ askedFirst, cancelled, downloads, dialogs: o.dialogs }));
     await o.page.reload();
     await o.page.waitForFunction(() => !!document.querySelector('#dokufix-rail.has-items'), null, { timeout: 90000 });
     same(scope, 'reloaded, the editor holds the draft', (await state(o.page)).source, DOC_A);
@@ -661,6 +806,9 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     await o.page.fill('#source', DOC_A);
     const warned = await o.page.waitForFunction(() => document.getElementById('version-btn').classList.contains('persist-failed'), null, { timeout: 5000 }).then(() => true, () => false);
     check(scope, 'the version mark carries the persist warning', warned);
+    const failedBadge = await o.page.evaluate(() => ({ text: document.getElementById('dirty-badge').textContent, title: document.getElementById('dirty-badge').title }));
+    check(scope, 'the state line does not claim the draft is saved in the browser, nor does its title (story 7.4)',
+      failedBadge.text === 'Entwurf · nicht im Browser gesichert · weicht von der Datei ab' && failedBadge.title.includes('Der Browser speichert den Entwurf nicht'), JSON.stringify(failedBadge));
     await o.context.close();
 
     // 4e. generation 1 changed outside at its old version, as a pull or a
@@ -679,6 +827,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
       await t.page.fill('#source', inBrowser);
       await t.page.click('#version-btn');
       await t.page.click('#commit-btn');
+      await describeIfAsked(t.page);
       await t.page.waitForFunction(() => document.getElementById('version-btn').textContent === 'v2');
       await t.page.click('#version-modal .version-modal-close');
       if (typed){
@@ -734,6 +883,187 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     check(scope, 'no page error', tabs.every(t => t.errors.length === 0), tabs.flatMap(t => t.errors).join(' | '));
     for (const c of [changed, clean1, saver, legacy]) await c.context.close();
 
+    // 4f. the dialog for a version's description and Ctrl+S (story 7.3)
+    scope = name + ' save dialog';
+    o = await open(browser, opts.file);
+    const dialogState = () => o.page.evaluate(() => ({
+      open: document.getElementById('save-dialog').open,
+      heading: document.getElementById('save-dialog-title').textContent,
+      submit: document.querySelector('#save-dialog button[value="save"]').textContent,
+      field: document.getElementById('save-description').value,
+      version: document.getElementById('version-btn').textContent,
+      focus: document.activeElement && document.activeElement.id,
+    }));
+    const historyOf = file => JSON.parse(dataBlock(fs.readFileSync(file, 'utf8'), 'dokufix-history'));
+    let saveDownloads = 0;
+    o.page.on('download', () => saveDownloads++);
+    await o.page.click('#edit-btn');
+    await o.page.fill('#source', DOC_A);
+    await o.page.focus('#source');
+    await o.page.keyboard.press('ControlOrMeta+s');
+    let d = await dialogState();
+    check(scope, 'Ctrl+S in edit mode with changes opens the dialog "Als Datei sichern", the field empty, the focus in it',
+      d.open && d.heading === 'Als Datei sichern' && d.submit === 'Sichern' && d.field === '' && d.focus === 'save-description', JSON.stringify(d));
+    await o.page.keyboard.press('ControlOrMeta+s');
+    await o.page.waitForTimeout(300);
+    d = await dialogState();
+    check(scope, 'a second Ctrl+S while it is open opens nothing more and saves nothing', d.open && saveDownloads === 0, JSON.stringify({ d, saveDownloads }));
+    const emptyFile = path.join(dir, 'dialog-leer.html');
+    let [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.press('#save-description', 'Enter')]);
+    await dl.saveAs(emptyFile);
+    await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
+    let h = historyOf(emptyFile);
+    check(scope, 'Enter on the empty field saves "<title>-editor.dokufix.html" as v1, its entry without a description',
+      dl.suggestedFilename() === 'Dokument-A-editor.dokufix.html' && h.version === 1 && h.history.length === 1 && h.history[0].m === '' && (await dialogState()).version === 'v1',
+      JSON.stringify({ name: dl.suggestedFilename(), version: h.version, entries: h.history.map(e => e.m) }));
+    [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.keyboard.press('ControlOrMeta+s')]);
+    await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
+    d = await dialogState();
+    check(scope, 'Ctrl+S without changes saves at once, no dialog, v1 again', !d.open && dl.suggestedFilename() === 'Dokument-A-editor.dokufix.html' && d.version === 'v1', JSON.stringify({ d, name: dl.suggestedFilename() }));
+    const held = await o.page.evaluate(() => {
+      document.getElementById('source').value += '\n\nGehalten';
+      document.getElementById('source').dispatchEvent(new Event('input', { bubbles: true }));
+      const e = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, repeat: true, bubbles: true, cancelable: true });
+      document.dispatchEvent(e);
+      return { prevented: e.defaultPrevented, open: document.getElementById('save-dialog').open };
+    });
+    check(scope, 'a held Ctrl+S (repeat) is taken from the browser and opens nothing', held.prevented && !held.open, JSON.stringify(held));
+    const others = await o.page.evaluate(() => [{ key: 'S', ctrlKey: true, shiftKey: true }, { key: 's', ctrlKey: true, altKey: true }].map(init => {
+      const e = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
+      document.dispatchEvent(e);
+      return { prevented: e.defaultPrevented, open: document.getElementById('save-dialog').open };
+    }));
+    check(scope, 'Ctrl+Shift+S and Ctrl+Alt+S stay the browser\'s: not prevented, no dialog', others.every(x => !x.prevented && !x.open), JSON.stringify(others));
+    // "Neue Version festschreiben": the same dialog with its own texts; Escape commits nothing.
+    await o.page.click('#version-btn');
+    await o.page.click('#commit-btn');
+    d = await dialogState();
+    check(scope, '"Neue Version festschreiben" with changes opens the same dialog with "Festschreiben"',
+      d.open && d.heading === 'Neue Version festschreiben' && d.submit === 'Festschreiben' && d.field === '', JSON.stringify(d));
+    await o.page.keyboard.press('Escape');
+    d = await dialogState();
+    const modalOpen = () => o.page.evaluate(() => document.getElementById('version-modal').open);
+    check(scope, 'Escape closes only the dialog: nothing committed, the version dialog still open, the built texts back',
+      !d.open && d.version === 'v1' && await modalOpen() && d.heading === 'Als Datei sichern' && d.submit === 'Sichern', JSON.stringify(d));
+    await o.page.click('#commit-btn');
+    const commitAgain = await dialogState();
+    await o.page.click('#save-dialog .version-save-cancel');
+    d = await dialogState();
+    check(scope, '"Abbrechen" closes the dialog: nothing committed, no download, the built texts back',
+      commitAgain.open && commitAgain.submit === 'Festschreiben' && !d.open && d.version === 'v1' && saveDownloads === 2 && d.heading === 'Als Datei sichern' && d.submit === 'Sichern', JSON.stringify({ commitAgain, d, saveDownloads }));
+    await o.page.click('#commit-btn');
+    await describeIfAsked(o.page);
+    await o.page.waitForFunction(() => document.getElementById('version-btn').textContent === 'v2');
+    d = await dialogState();
+    check(scope, 'committed with Enter: v2, and the dialog holds its built texts again', !d.open && d.heading === 'Als Datei sichern' && d.submit === 'Sichern', JSON.stringify(d));
+    await o.page.click('#commit-btn');
+    const unchanged = await o.page.evaluate(() => ({ open: document.getElementById('save-dialog').open, shake: document.getElementById('commit-btn').classList.contains('shake'), version: document.getElementById('version-btn').textContent }));
+    check(scope, '"Neue Version festschreiben" without changes: no dialog, the button shakes, still v2', !unchanged.open && unchanged.shake && unchanged.version === 'v2', JSON.stringify(unchanged));
+    // Right after the shake, the version dialog open: Ctrl+S saves at once, and the file is the built one.
+    const shakeFile = path.join(dir, 'dialog-versionen-offen.html');
+    [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.keyboard.press('ControlOrMeta+s')]);
+    await dl.saveAs(shakeFile);
+    await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
+    d = await dialogState();
+    check(scope, 'then Ctrl+S with the version dialog open saves v2 at once, no dialog', !d.open && await modalOpen() && historyOf(shakeFile).version === 2, JSON.stringify(d));
+    await checkAgainstBuiltFile(scope + ', version dialog open', browser, shakeFile, built, 2);
+    await o.page.click('#version-modal .version-modal-close');
+    // Read mode with the search open: the dialog over it, Escape closes the dialog only.
+    await o.page.fill('#source', DOC_A + '\n\nIm Lesemodus');
+    await o.page.click('#view-btn');
+    await o.page.keyboard.press('/');
+    await o.page.keyboard.press('ControlOrMeta+s');
+    const readState = () => o.page.evaluate(() => ({ dialog: document.getElementById('save-dialog').open, search: !!document.querySelector('body > .search-panel:not([hidden])'), read: document.body.classList.contains('mode-view') }));
+    const overSearch = await readState();
+    await o.page.keyboard.press('Escape');
+    const afterEscape = await readState();
+    check(scope, 'Ctrl+S in read mode with the search open opens the dialog over it; Escape closes the dialog only',
+      overSearch.dialog && overSearch.search && overSearch.read && !afterEscape.dialog && afterEscape.search && afterEscape.read && saveDownloads === 3, JSON.stringify({ overSearch, afterEscape, saveDownloads }));
+    const readFile = path.join(dir, 'dialog-lesemodus.html');
+    [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.keyboard.press('ControlOrMeta+s').then(() => describeIfAsked(o.page, '  ' + DESCRIPTION + '  '))]);
+    await dl.saveAs(readFile);
+    await o.page.waitForFunction(() => !document.querySelector('button[data-download]:disabled'));
+    h = historyOf(readFile);
+    check(scope, 'then Ctrl+S and Enter save v3 from read mode, the description trimmed',
+      h.version === 3 && h.history.map(e => e.m).join('|') === ['', DESCRIPTION, DESCRIPTION].join('|'), JSON.stringify(h.history.map(e => e.m)));
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    await checkAgainstBuiltFile(scope, browser, readFile, built, 3);
+
+    // 4g. where the text lives (story 7.4): the state line in words, and in
+    // read mode the line over a draft with its button to the file's document.
+    scope = name + ' draft line';
+    o = await open(browser, gen1);
+    const lineState = page => page.evaluate(() => {
+      const l = document.getElementById('draft-line');
+      return { read: document.body.classList.contains('mode-view'), shown: l.getClientRects().length > 0, text: l.textContent,
+               h1: (document.querySelector('#preview h1') || { textContent: '' }).textContent,
+               source: document.getElementById('source').value, badge: document.getElementById('dirty-badge').textContent,
+               badgeTitle: document.getElementById('dirty-badge').title,
+               // The line clear of the fixed controls top right: no line box of its text (the padding above
+               // it excluded) meets theirs.
+               clear: [document.getElementById('edit-btn'), document.querySelector('.search-magnifier'), document.querySelector('body > .dokufix-licences')]
+                 .filter(c => c && c.getClientRects().length).every(c => { const b = c.getBoundingClientRect();
+                   return [...l.querySelector('span').getClientRects(), ...l.querySelector('button').getClientRects()]
+                     .every(a => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top); }) };
+    });
+    let ls = await lineState(o.page);
+    check(scope, 'opened clean: read mode, no line, the state line "wie in der Datei"', ls.read && !ls.shown && ls.badge === 'wie in der Datei', JSON.stringify(ls));
+    await o.page.click('#edit-btn');
+    const lineDraft = DOC_A.replace('# Dokument A', '# Entwurf A');
+    await o.page.fill('#source', lineDraft);
+    await o.page.waitForTimeout(1000);  // the save after typing waits 250 ms
+    ls = await lineState(o.page);
+    check(scope, 'typed: the state line says the draft is in the browser, its title where it lives; no line in edit mode',
+      ls.badge === 'Entwurf im Browser gesichert · weicht von der Datei ab' && ls.badgeTitle.includes('liegt im Speicher dieses Browsers') && !ls.shown, JSON.stringify(ls));
+    await pressAndWaitForRender(o.page, '#view-btn');
+    ls = await lineState(o.page);
+    check(scope, '"Lesen →" after typing: the line over the draft', ls.read && ls.shown && ls.h1 === 'Entwurf A', JSON.stringify(ls));
+    const lineContext = o.context, lineErrors = o.errors;
+    await o.page.close();
+    o = await open(browser, gen1, { context: lineContext });
+    ls = await lineState(o.page);
+    check(scope, 'opened again: read mode shows the draft and the line names it, its button "Stand der Datei zeigen"',
+      ls.read && ls.shown && ls.clear && ls.h1 === 'Entwurf A' && ls.text === 'Entwurf aus diesem Browser · weicht von der Datei ab · Stand der Datei zeigen', JSON.stringify(ls));
+    for (const width of [1600, 800, 390]){
+      await o.page.setViewportSize({ width, height: 1000 });
+      ls = await lineState(o.page);
+      check(scope, 'at ' + width + ' px the line is clear of "Editor ↩", the magnifier and "Lizenzhinweise"', ls.shown && ls.clear, JSON.stringify(ls));
+    }
+    await o.page.setViewportSize({ width: 1400, height: 1000 });
+    await pressAndWaitForRender(o.page, '#draft-line button');
+    ls = await lineState(o.page);
+    check(scope, 'the button shows the file\'s document; the source keeps the draft; the line offers "Entwurf zeigen"',
+      ls.read && ls.shown && ls.h1 === 'Dokument A' && ls.source === lineDraft && ls.text === 'Stand der Datei · im Browser liegt ein Entwurf · Entwurf zeigen', JSON.stringify(ls));
+    await o.page.reload();
+    await o.page.waitForFunction(() => !!document.querySelector('#dokufix-rail.has-items'), null, { timeout: 90000 });
+    ls = await lineState(o.page);
+    check(scope, 'reloaded in that state: the draft again, with its line', ls.read && ls.shown && ls.h1 === 'Entwurf A' && ls.source === lineDraft, JSON.stringify(ls));
+    await pressAndWaitForRender(o.page, '#draft-line button');
+    await pressAndWaitForRender(o.page, '#edit-btn');
+    ls = await lineState(o.page);
+    check(scope, '"Editor ↩" from the file\'s document: the preview shows the draft, no line in edit mode', !ls.read && !ls.shown && ls.h1 === 'Entwurf A', JSON.stringify(ls));
+    await pressAndWaitForRender(o.page, '#view-btn');
+    await pressAndWaitForRender(o.page, '#draft-line button');
+    await o.page.evaluate(() => { const m = document.createElement('i'); m.id = 'speichern-render-pending'; document.getElementById('dokufix-rail').appendChild(m); });
+    await o.page.keyboard.press('Escape');
+    await o.page.waitForFunction(() => !document.getElementById('speichern-render-pending'), null, { timeout: 90000 });
+    ls = await lineState(o.page);
+    check(scope, 'Escape from the file\'s document: the preview shows the draft, no line in edit mode', !ls.read && !ls.shown && ls.h1 === 'Entwurf A', JSON.stringify(ls));
+    await pressAndWaitForRender(o.page, '#view-btn');
+    await pressAndWaitForRender(o.page, '#draft-line button');
+    await o.page.evaluate(() => { const m = document.createElement('i'); m.id = 'speichern-render-pending'; document.getElementById('dokufix-rail').appendChild(m); });
+    const lineFile = path.join(dir, 'entwurf-gesichert.html');
+    [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.keyboard.press('ControlOrMeta+s').then(() => describeIfAsked(o.page))]);
+    await dl.saveAs(lineFile);
+    await o.page.waitForFunction(() => !document.getElementById('speichern-render-pending') && !document.querySelector('button[data-download]:disabled'), null, { timeout: 90000 });
+    ls = await lineState(o.page);
+    check(scope, 'Ctrl+S from the file\'s document saves the draft: the line gone, the preview the draft, the state line "wie in der Datei"',
+      ls.read && !ls.shown && ls.h1 === 'Entwurf A' && ls.badge === 'wie in der Datei' && ls.badgeTitle === 'Der Text im Editor ist der, der in dieser Datei steht.', JSON.stringify(ls));
+    check(scope, 'no page error', lineErrors.length === 0 && o.errors.length === 0, lineErrors.concat(o.errors).join(' | '));
+    await o.context.close();
+    await checkAgainstBuiltFile(scope, browser, lineFile, built, 2);
+
     // 5. a narrow window, saved with the hamburger panel open
     scope = name + ' narrow window';
     const narrow = path.join(dir, 'schmal.html');
@@ -746,7 +1076,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
       && document.getElementById('hamburger').getAttribute('aria-expanded') === 'true');
     const [narrowDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.click('button[data-download="full"]'),
+      o.page.click('.menu button[data-download="full"]').then(() => describeIfAsked(o.page)),
     ]);
     await narrowDownload.saveAs(narrow);
     check(scope, 'the hamburger panel was open when the file was saved', panelOpen);
@@ -772,8 +1102,8 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         const source = document.getElementById('source');
         source.value = text;
         source.dispatchEvent(new Event('input', { bubbles: true }));
-        document.querySelector('button[data-download="full"]').click();
-      }, DOC_A),
+        document.querySelector('.menu button[data-download="full"]').click();
+      }, DOC_A).then(() => describeIfAsked(o.page)),
     ]);
     await degradedDownload.saveAs(degraded);
     // The banner lies over the "Editor" button, so it can be closed: with real
@@ -807,7 +1137,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     await o.page.click('#download-btn');
     const [viewDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.click('button[data-download="full"]'),
+      o.page.click('.menu button[data-download="full"]').then(() => describeIfAsked(o.page)),
     ]);
     await viewDownload.saveAs(withView);
     check(scope, 'both views were open when the file was saved', viewsOpen.length === 2 && viewsOpen.every(Boolean), JSON.stringify(viewsOpen));
@@ -851,7 +1181,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     // Through the DOM: in read mode the toolbar is hidden, and leaving read mode closes the panel.
     const [searchDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.evaluate(() => document.querySelector('button[data-download="full"]').click()),
+      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()).then(() => describeIfAsked(o.page)),
     ]);
     await searchDownload.saveAs(withSearch);
     check(scope, 'the panel was open with a term, its results and its hits highlighted in the preview, one in the diagram\'s SVG, when the file was saved', !!searchOpen && searchOpen.open && searchOpen.term === 'Abschnitt' && searchOpen.results > 0 && searchOpen.highlighted >= searchOpen.results && searchOpen.inSvg >= 1, JSON.stringify(searchOpen));
@@ -894,7 +1224,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         const at = await searchState(o.page);
         const [download] = await Promise.all([
           o.page.waitForEvent('download', { timeout: 60000 }),
-          o.page.evaluate(k => document.querySelector('button[data-download="' + k + '"]').click(), kind),
+          o.page.evaluate(k => document.querySelector('.menu button[data-download="' + k + '"]').click(), kind).then(() => describeIfAsked(o.page)),
         ]);
         const file = path.join(dir, kind + '-' + suffix + '.html');
         await download.saveAs(file);
@@ -970,10 +1300,17 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     }, FIG9);
     const viewOpen = await viewState(o.page, FIG9);
     const viewerOpen = await viewerState(o.page);
+    // Story 7.3: Ctrl+S over the open view opens the dialog; Escape closes the dialog alone, the view stays.
+    await o.page.keyboard.press('ControlOrMeta+s');
+    const overView = await o.page.evaluate(() => document.getElementById('save-dialog').open);
+    await o.page.keyboard.press('Escape');
+    const afterEscape9 = await o.page.evaluate(() => document.getElementById('save-dialog').open);
+    check(scope, 'Ctrl+S over the open view opens the dialog; Escape closes the dialog only, the view stays at "150 %"',
+      overView && !afterEscape9 && JSON.stringify(await viewState(o.page, FIG9)) === JSON.stringify(viewOpen), JSON.stringify({ overView, afterEscape9 }));
     // Through the DOM: the view lies over the page, and in read mode the toolbar is hidden.
     const [viewDownload9] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.evaluate(() => document.querySelector('button[data-download="full"]').click()),
+      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()).then(() => describeIfAsked(o.page)),
     ]);
     await viewDownload9.saveAs(withView9);
     check(scope, 'the view was open at "150 %" when the file was saved, over the window, the page not scrolling', JSON.stringify(viewOpen) === JSON.stringify({ open: true, zoom: '150', fixed: true, page: 'hidden' }), JSON.stringify(viewOpen));
@@ -1034,7 +1371,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     // Through the DOM: in read mode the toolbar is hidden, and leaving read mode closes the search.
     const [metaDownload] = await Promise.all([
       o.page.waitForEvent('download', { timeout: 60000 }),
-      o.page.evaluate(() => document.querySelector('button[data-download="full"]').click()),
+      o.page.evaluate(() => document.querySelector('.menu button[data-download="full"]').click()).then(() => describeIfAsked(o.page)),
     ]);
     await metaDownload.saveAs(withMeta);
     check(scope, 'the metadata panel, closed at first, was opened by a click on its result in the search when the file was saved', JSON.stringify(metaOpen) === OPENED, JSON.stringify(metaOpen));
@@ -1052,7 +1389,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         }
         const [download] = await Promise.all([
           o.page.waitForEvent('download', { timeout: 60000 }),
-          o.page.evaluate(k => document.querySelector('button[data-download="' + k + '"]').click(), kind),
+          o.page.evaluate(k => document.querySelector('.menu button[data-download="' + k + '"]').click(), kind).then(() => describeIfAsked(o.page)),
         ]);
         const file = path.join(dir, kind + '-' + suffix + '.html');
         await download.saveAs(file);
@@ -1105,7 +1442,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
       same(scope, 'opened, the editor holds the Markdown with LF line endings', s.source, SKRIPT_DOC_LF);
       check(scope, 'the preview shows its heading', s.h1 === 'Vom Skript', JSON.stringify(s.h1));
       check(scope, 'version v0, not marked as changed', s.version === 'v0' && !s.dirty, JSON.stringify({ version: s.version, dirty: s.dirty }));
-      await o.page.click('#edit-btn');
+      same(scope, '"Mehr" offers no "Beispiel laden", though the file carries the demo block of the built file', (await moreItems(o.page)).join(), 'new-btn,numbering-btn');
       await saveWithEditor(o.page, injectedSaved);
       check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
       await o.context.close();
@@ -1115,6 +1452,7 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
         same(scope, 'extract of ' + label + ' returns the Markdown with LF line endings', r.stdout, SKRIPT_DOC_LF);
       }
       check(scope, 'the file saved in the editor holds {"gz": …}', blockText(fs.readFileSync(injectedSaved, 'utf8'), 'dokufix-source').gz === true);
+      check(scope, 'the file saved in the editor has no demo block', !fs.readFileSync(injectedSaved, 'utf8').includes('id="dokufix-demo"'));
     }
     // Into an existing file (story 3.8): a copy of generation 2, v2, given an
     // image of its own that the blank does not hold, gets a document that shows it.

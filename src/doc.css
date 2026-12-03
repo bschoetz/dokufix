@@ -49,7 +49,7 @@
     --dokufix-font-mono:ui-monospace,monospace;
     /* internal: a theme does not set these */
     --dokufix-accent-hover:#bce300;
-    --dokufix-accent-tint-12:rgba(212,255,0,0.12);--dokufix-accent-tint-30:rgba(212,255,0,.30);--dokufix-accent-tint-35:rgba(212,255,0,0.35);
+    --dokufix-accent-tint-30:rgba(212,255,0,.30);
     --dokufix-link-tint-6:rgba(0,102,204,0.06);
     --dokufix-chrome-line-hover:#48484a;--dokufix-chrome-edge:#000;
     --dokufix-chrome-divider:#2c2c2e;--dokufix-focus-strong:#1c1c1e;--dokufix-focus-accent:#d4ff00;
@@ -67,7 +67,7 @@
     --dokufix-code-number:#5f6b78;--dokufix-code-button:#4b5a6b;--dokufix-code-inline:#c41a16;
     --dokufix-notice-bg:#fff8e1;--dokufix-notice-text:#3a2a00;--dokufix-notice-line:#b26a00;--dokufix-fm-unparsed:#a06000;
     --dokufix-error-bg:#fee;--dokufix-error-tint:#fff3f3;--dokufix-error-line:#c44;--dokufix-error-text:#8b1300;
-    --dokufix-saved:#48d160;--dokufix-alert:#ff8a6a;--dokufix-alert-tint:rgba(255,91,58,0.18);--dokufix-alert-line:rgba(255,91,58,0.5);
+    --dokufix-alert:#ff8a6a;
   }
 
   .dokufix-doc h1,.dokufix-doc h2,.dokufix-doc h3,.dokufix-doc h4{

@@ -12,7 +12,7 @@
 // <dialog> opened with showModal() closes on it) and to every other listener.
 //
 // The modules export their step and keep no Escape listener of their own:
-// src/app.js lists all five, src/reader.js the three of the exports. See the
+// src/app.js lists all six, src/reader.js the three of the exports. See the
 // README, "Keys and events".
 //
 // The listener is on window, in the capture phase: it hears the key before

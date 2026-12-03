@@ -83,6 +83,8 @@ export function registerLargeViewKeys(doc){
   win.addEventListener('keydown', e => {
     if (e.isComposing || e.defaultPrevented) return;
     if (!(e.key in STEP_KEYS) || e.ctrlKey || e.altKey || e.metaKey) return;
+    // A modal dialog over the view (the save dialog) takes the keys typed into it.
+    if (doc.querySelector('dialog:modal')) return;
     const toggle = openToggle(doc);
     if (!toggle) return;
     e.preventDefault();

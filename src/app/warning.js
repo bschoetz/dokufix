@@ -32,6 +32,10 @@ export function buildWarning(doc, text, detail){
   return box;
 }
 
+// The warning of a file with the editor opened without a network: its
+// script tag of marked failed (src/app/render.js).
+export const OFFLINE_TEXT = 'Diese Datei enthält den Editor und braucht beim Öffnen Internet. Bitte verbinden und neu laden. Wer sie ohne Internet lesen soll, bekommt eine Fassung „Nur lesen“.';
+
 // The message of whatever was thrown, for the detail of a warning.
 export function errorMessage(err){
   return err && err.message ? String(err.message) : String(err);

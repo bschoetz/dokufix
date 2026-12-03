@@ -74,7 +74,7 @@ test('a missing folder or theme.json is named', () => {
 
 test('a name with markup is escaped in title and header', () => {
   const t = read({ ...base, name: 'A & <B>' });
-  assert.equal(t.title, '<title>A &amp; &lt;B&gt; — dokufix</title>');
+  assert.equal(t.title, '<title>A &amp; &lt;B&gt;</title>');
   assert.match(t.header, /^<h1>A &amp; &lt;B&gt;<\/h1>/);
 });
 
@@ -93,8 +93,8 @@ test('the example theme builds beside itself, not into dist/; --check then passe
   const html = fs.readFileSync(out, 'utf8');
   const block = /<style id="dokufix-doc-css">\n([\s\S]*?)\n<\/style>/.exec(html)[1];
   assert.match(block, /\n:root\{--dokufix-text:#1f2933;[^}]*\}$/);
-  assert.match(html, /<title>Beispiel GmbH Doku — dokufix<\/title>\n<meta name="dokufix-theme" content="beispiel [0-9a-f]{12}">/);
-  assert.match(html, /<h1>Beispiel GmbH Doku<\/h1>\n {2}<span class="brand">dokufix<\/span>\n {2}<span id="dirty-badge"/);
+  assert.match(html, /<title>Beispiel GmbH Doku<\/title>\n<meta name="dokufix-theme" content="beispiel [0-9a-f]{12}">/);
+  assert.match(html, /<h1>Beispiel GmbH Doku<\/h1>\n {2}<span class="brand">dokufix<\/span>\n {2}<span class="sep" aria-hidden="true"><\/span>\n {2}<div class="doc-head">/);
 
   const bad = themeDir({ ...base, colors: { txet: '#000000' } });
   const r2 = spawnSync(process.execPath, [path.join(root, 'build.mjs'), '--theme', bad, '--dry'], { encoding: 'utf8' });
@@ -121,7 +121,7 @@ test('font names: a name with a space or a keyword is quoted, generic families s
 test('the tag is escaped and limited; the name is trimmed', () => {
   const t = read({ ...base, name: '  Probe  ', tag: 'A<b' });
   assert.match(t.header, /<span class="tag">A&lt;b<\/span>$/);
-  assert.equal(t.title, '<title>Probe — dokufix</title>');
+  assert.equal(t.title, '<title>Probe</title>');
   refused({ ...base, tag: 'x'.repeat(21) }, /tag is/);
 });
 

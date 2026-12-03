@@ -1,11 +1,11 @@
-import { sourceEl, btnEl, resetEl } from './dom.js';
+import { sourceEl, btnEl } from './dom.js';
 import { licencesHtml } from './licences.js';
 import { state } from './state.js';
-import { persistDoc, scheduleSave, updateDirtyState } from './persistence.js';
+import { scheduleSave, updateDirtyState } from './persistence.js';
 import { render } from './render.js';
 import { TRANSIENT_ATTR } from './transient.js';
 
-// --- Render button and typing ----------------------------------
+// --- "Aktualisieren" in the preview's head, and typing -----------
 export function registerEditorInput(){
   btnEl.addEventListener('click', render);
 
@@ -18,26 +18,34 @@ export function registerEditorInput(){
   });
 }
 
-// "Demo zurücksetzen" — restore the immutable demo text (not this file's document, which a download overwrites)
-export function registerReset(){
-  resetEl.addEventListener('click', () => {
-    if (sourceEl.value === state.demoText || confirm('Demo-Text zurücksetzen? Aktuelle Änderungen gehen verloren.')){
-      sourceEl.value = state.demoText;
-      persistDoc();
-      updateDirtyState();
-      render();
-      sourceEl.focus();
+// "Neues Dokument" and "Beispiel laden" in "Mehr" (story 7.5): the whole text
+// of the source is replaced through the textarea's own undo, so `input` fires
+// (draft, state line) and Ctrl+Z brings the text before back. No question.
+function replaceSource(text){
+  sourceEl.focus();
+  if (sourceEl.value !== text){
+    sourceEl.select();
+    if (!document.execCommand(text ? 'insertText' : 'delete', false, text) || sourceEl.value !== text){
+      // No execCommand: no undo, but the draft is saved all the same.
+      sourceEl.value = text;
+      sourceEl.dispatchEvent(new Event('input'));
     }
-  });
+  }
+  render();
+}
+export function registerNewAndSample(){
+  document.getElementById('new-btn').addEventListener('click', () => replaceSource(''));
+  document.getElementById('sample-btn').addEventListener('click', () => replaceSource(state.demoText));
 }
 
 // --- Gliederungsnummerierung (Heading numbering) ----------------
+// "Überschriften nummerieren" in "Mehr", a checkbox item: aria-checked, and
+// app.css shows its check mark.
 const NUMBERING_KEY = 'dokufix-poc-numbering';
 const numberingBtn  = document.getElementById('numbering-btn');
 function applyNumbering(on){
   document.body.classList.toggle('numbered', on);
-  numberingBtn.classList.toggle('toggle-on', on);
-  numberingBtn.setAttribute('aria-pressed', String(on));
+  numberingBtn.setAttribute('aria-checked', String(on));
   try { localStorage.setItem(NUMBERING_KEY, on ? '1' : '0'); } catch(e){}
 }
 export function registerNumbering(){
@@ -78,23 +86,38 @@ export function registerViewToggle(){
     window.scrollTo(0, 0);
     document.getElementById('preview').scrollTop = 0;
   });
-  editBtn.addEventListener('click', () => {
-    document.body.classList.remove('mode-view');
-    sourceEl.focus();
-  });
+  editBtn.addEventListener('click', leaveReadMode);
+}
+
+// Read mode is left, the focus goes to the source, and the preview shows the
+// draft again where it showed the file's document (story 7.4).
+function leaveReadMode(){
+  document.body.classList.remove('mode-view');
+  sourceEl.focus();
+  if (!state.showFile) return;
+  state.showFile = false;
+  updateDirtyState();
+  render();
 }
 
 // The step of Escape (src/app/escape.js), the last of the list: read mode is
-// left, as by "Editor ↩", and the focus goes to the source.
+// left, as by "Editor ↩".
 export const readModeStep = {
   applies: () => document.body.classList.contains('mode-view'),
-  close: () => {
-    document.body.classList.remove('mode-view');
-    sourceEl.focus();
-  },
+  close: leaveReadMode,
 };
 
-// "license information": the link and its view (licences.js). It is frame, not
+// The line over a draft in read mode (story 7.4): its button shows the file's
+// document or the draft again. View only: the source and IndexedDB keep the draft.
+export function registerDraftLine(){
+  document.querySelector('#draft-line button').addEventListener('click', () => {
+    state.showFile = !state.showFile;
+    updateDirtyState();
+    render();
+  });
+}
+
+// "Lizenzhinweise": the link and its view (licences.js). It is frame, not
 // document, so it stands twice: in the toolbar, as the first of the actions,
 // and in the page itself for read mode, where the toolbar is hidden. Both are
 // made here, at load, and marked transient: a saved file takes neither along,

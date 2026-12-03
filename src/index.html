@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>dokufix — PoC</title>
+<title>dokufix</title>
 <style id="dokufix-doc-css">
 {{slot:doc.css}}
 </style>
@@ -15,45 +15,63 @@
 
 <header>
   <h1>dokufix</h1>
-  <span class="tag">PoC</span>
-  <span id="dirty-badge" class="dirty-badge" aria-live="polite" title="Vergleicht den aktuellen Editor-Inhalt mit dem, was zuletzt in dieser Datei gespeichert wurde">wie in Datei</span>
-  <button id="version-btn" class="version-badge" type="button" title="Versionsverlauf anzeigen">v0</button>
-  <span class="hint"><kbd>Strg</kbd>+<kbd>Enter</kbd> rendert</span>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="doc-head">
+    <div class="doc-title-row">
+      <span id="doc-title" class="doc-title"></span>
+      <button id="version-btn" class="version-badge" type="button" title="Versionsverlauf anzeigen">v0</button>
+    </div>
+    <span id="dirty-badge" class="dirty-badge" aria-live="polite" title="Der Text im Editor ist der, der in dieser Datei steht.">wie in der Datei</span>
+  </div>
   <span class="spacer"></span>
   <button id="hamburger" class="hamburger" type="button" aria-label="Menü öffnen" aria-expanded="false">☰</button>
   <div class="header-actions" id="header-actions">
-    <button id="numbering-btn" class="ghost" type="button" title="Gliederungsnummerierung an/aus" aria-pressed="false">1.2.3</button>
-    <button id="reset-btn" class="ghost" type="button" title="Editor-Inhalt auf den Demo-Beispieltext zurücksetzen">Demo zurücksetzen</button>
-    <button id="render-btn" type="button">Rendern →</button>
+    <button id="view-btn" class="ghost" type="button" title="So sieht der Empfänger das Dokument">Lesen →</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="save-btn" type="button" data-download="full" title="Lädt eine neue Datei mit Editor herunter; die geöffnete Datei bleibt, wie sie ist. (Strg+S)">Als Datei sichern</button>
     <span class="menu-wrap" id="download-wrap">
       <button id="download-btn" class="ghost" type="button" aria-haspopup="menu" aria-expanded="false">Herunterladen ▾</button>
       <div class="menu" role="menu" aria-label="Download-Optionen">
         <button type="button" data-download="full" role="menuitem">
           <span class="m-title">Mit Editor</span>
-          <span class="m-sub">Vollständige dokufix-Datei. Quelltext ist gzip-komprimiert eingebettet. Empfänger kann lesen, editieren und neu speichern.</span>
+          <span class="m-sub">Der Empfänger kann lesen, ändern und neu speichern. Braucht beim Öffnen Internet.</span>
         </button>
         <button type="button" data-download="readonly-open" role="menuitem">
-          <span class="m-title">Ohne Editor — offen <span class="badge">PUR</span></span>
-          <span class="m-sub">Reines Lesedokument, kein JavaScript. Maximale Portabilität, im Texteditor lesbar.</span>
+          <span class="m-title">Nur lesen</span>
+          <span class="m-sub">Der Empfänger kann lesen, nicht ändern. Läuft ohne Internet und ohne Skript; die Suche fehlt.</span>
         </button>
         <button type="button" data-download="readonly-slim" role="menuitem">
-          <span class="m-title">Ohne Editor — schlank <span class="badge">SVG-GZ</span></span>
-          <span class="m-sub">Text als Klartext (grep-bar, im Editor lesbar), nur die Diagramme sind einzeln gzip-komprimiert. Ohne JavaScript bleibt der Text lesbar, Diagramme fehlen.</span>
+          <span class="m-title">Nur lesen, schlank</span>
+          <span class="m-sub">Wie „Nur lesen“, mit Suche. Der Text steht lesbar in der Datei; Diagramme und Suche brauchen ein Skript.</span>
         </button>
         <button type="button" data-download="readonly-compact" role="menuitem">
-          <span class="m-title">Ohne Editor — kompakt <span class="badge">GZ</span></span>
-          <span class="m-sub">Lesedokument, alles gzip-komprimiert. Maximal klein; benötigt JavaScript zum Entpacken.</span>
+          <span class="m-title">Nur lesen, kompakt</span>
+          <span class="m-sub">Die kleinste Datei, mit Suche. Alles ist gepackt und braucht ein Skript zum Öffnen.</span>
         </button>
       </div>
     </span>
-    <button id="view-btn" class="ghost" type="button" title="Pure View ohne Editor-Chrome">Lesen →</button>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="menu-wrap" id="more-wrap">
+      <button id="more-btn" class="ghost" type="button" aria-haspopup="menu" aria-expanded="false">Mehr ▾</button>
+      <div class="menu" role="menu" aria-label="Weitere Aktionen">
+        <button id="new-btn" type="button" role="menuitem" title="Leert den Editor. Strg+Z holt den Text zurück.">
+          <span class="m-title">Neues Dokument</span>
+        </button>
+        <button id="numbering-btn" type="button" role="menuitemcheckbox" aria-checked="false">
+          <span class="m-title">Überschriften nummerieren</span>
+        </button>
+        <button id="sample-btn" type="button" role="menuitem" title="Lädt den Beispieltext, der zeigt, was dokufix kann. Strg+Z holt den vorigen Text zurück." hidden>
+          <span class="m-title">Beispiel laden</span>
+        </button>
+      </div>
+    </span>
   </div>
 </header>
 
 <main class="layout">
   <section class="pane pane-source">
     <div class="pane-header">
-      <span>Quelle · Markdown + Mermaid</span>
+      <span>Quelle · Markdown</span>
       <button id="img-btn" type="button" class="img-btn" title="Bild einfügen — oder per Drag &amp; Drop / Strg+V hineinpasten">+ Bild</button>
       <input id="img-input" type="file" accept="image/*" multiple hidden>
     </div>
@@ -61,7 +79,11 @@
     <div class="drop-overlay" id="drop-overlay" aria-hidden="true">Bild fallenlassen</div>
   </section>
   <section class="pane pane-preview">
-    <div class="pane-header">Vorschau · gelayoutetes Dokument</div>
+    <div class="pane-header">
+      <span>Vorschau</span>
+      <button id="render-btn" type="button" class="img-btn">Aktualisieren (Strg+Enter)</button>
+    </div>
+    <p id="draft-line" class="draft-line" hidden><span>Entwurf aus diesem Browser · weicht von der Datei ab · </span><button type="button">Stand der Datei zeigen</button></p>
     <article id="preview" class="dokufix-doc"></article>
   </section>
 </main>
@@ -82,16 +104,31 @@
   </footer>
 </dialog>
 
+<dialog id="save-dialog" class="version-modal version-save" aria-labelledby="save-dialog-title">
+  <form method="dialog">
+    <div class="version-modal-head">
+      <h2 id="save-dialog-title">Als Datei sichern</h2>
+    </div>
+    <label class="version-save-field">Was hat sich geändert? (freiwillig)
+      <input id="save-description" type="text" autocomplete="off" autofocus>
+    </label>
+    <footer class="version-modal-foot">
+      <button type="submit" value="save" class="commit-btn">Sichern</button>
+      <button type="button" class="version-save-cancel">Abbrechen</button>
+    </footer>
+  </form>
+</dialog>
+
 <!-- Persistent in-file version history (JSON payload, not executed) -->
 <script type="application/json" id="dokufix-history">{"version":0,"history":[]}</script>
 
-<!-- The original demo text, the one "Demo zurücksetzen" restores. {"text": …} as built, {"gz": …} (gzip, base64) in a saved file. A save never changes what it says. -->
+<!-- The demo text, {"text": …}: shown by the built file, whose document is empty, and loaded by "Beispiel laden". Only the built file and the showcase carry it; "Mit Editor" leaves it out of the saved file (story 7.5). -->
 <script type="application/json" id="dokufix-demo">{{slot:demo.md}}</script>
 
 <!-- This file's document. Empty as built, so the demo text is shown; "Mit Editor" writes the saved source here as {"gz": …}. -->
 <script type="application/json" id="dokufix-source">{"text":""}</script>
 
-<!-- Baked image assets (hash → {m: mime, d: base64}). Seeded into IndexedDB on load. As built: the images of the demo text, from src/assets/; a save writes the images of the document, its versions and the demo text. -->
+<!-- Baked image assets (hash → {m: mime, d: base64}). Seeded into IndexedDB on load. As built: the images of the demo text, from src/assets/; a save writes the images of the document and its versions. -->
 <script type="application/json" id="dokufix-assets">{{slot:assets}}</script>
 
 <!-- The reader bundle of the read-only exports "schlank" and "kompakt" (src/reader.js): the table filter and the search, with the panel's styles. It does not run here; the two exports copy it into their file. -->

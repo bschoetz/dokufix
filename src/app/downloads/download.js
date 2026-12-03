@@ -5,7 +5,6 @@ import { deriveDocTitle } from '../frontmatter.js';
 // The file's name, handing the file to the browser, and the gate that keeps a
 // second download from starting while one runs. The menu and the four
 // downloads import from here; none of them imports the menu.
-const downloadWrap = document.getElementById('download-wrap');
 
 // Filename helper — pull title from the first H1 of the markdown
 export function safeFilenameBase(){
@@ -25,7 +24,8 @@ export function triggerDownload(filename, content, mime='text/html;charset=utf-8
 export let downloadInFlight = false;
 export function setDownloadInFlight(flag){
   downloadInFlight = flag;
-  downloadWrap.querySelectorAll('button[data-download]').forEach(b => {
+  // The menu's items and the main action "Als Datei sichern" (story 7.2).
+  document.querySelectorAll('header button[data-download]').forEach(b => {
     b.disabled = flag;
   });
 }

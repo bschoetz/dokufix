@@ -20,9 +20,22 @@
     border-bottom:1px solid var(--dokufix-chrome-edge);
     position:relative;
   }
+  /* Story 7.2: one row in three groups, the document left, view, file and
+     "Mehr" right. Nothing in it wraps: the actions and the badges keep their
+     width, the document's title and a theme's name give way, with an ellipsis. */
   .header-actions{
-    display:flex;align-items:center;gap:10px;
+    display:flex;align-items:center;gap:10px;flex-shrink:0;
   }
+  header .sep{width:1px;height:28px;background:var(--dokufix-chrome-line);flex-shrink:0}
+  /* Story 7.3: the document group is text, no tiles. The title with the
+     version beside it on one line, the state a quiet line below. */
+  .doc-head{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+  .doc-title-row{display:flex;align-items:baseline;gap:10px;min-width:0;max-width:100%}
+  .doc-title{
+    min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:15px;font-weight:700;color:var(--dokufix-on-chrome-strong);
+  }
+  header button{white-space:nowrap;flex-shrink:0}
   .hamburger{
     display:none;
     background:transparent;border:1px solid var(--dokufix-chrome-line);color:var(--dokufix-on-chrome);
@@ -42,53 +55,29 @@
     font-size:10px;background:var(--dokufix-accent);color:var(--dokufix-on-accent);
     padding:3px 8px;border-radius:3px;font-weight:800;letter-spacing:0.08em;
   }
-  header .hint{font-size:12px;color:var(--dokufix-on-chrome-faint);margin-left:8px}
-  header .hint kbd{
-    background:var(--dokufix-chrome-raised);border:1px solid var(--dokufix-chrome-line);border-radius:3px;
-    padding:1px 6px;font-family:var(--dokufix-font-mono);font-size:11px;color:var(--dokufix-on-chrome);
-  }
+  /* Story 7.4: the state in words, both states in the same colour; too
+     narrow for them, it is cut at the end and its title says it whole. */
   .dirty-badge{
-    display:inline-flex;align-items:center;gap:7px;
-    font-size:11px;font-weight:600;letter-spacing:0.01em;
-    padding:4px 10px;border-radius:3px;
-    background:var(--dokufix-chrome-raised);color:var(--dokufix-on-chrome-faint);
-    border:1px solid var(--dokufix-chrome-line);
-    transition:background .2s ease, color .2s ease, border-color .2s ease;
+    font-size:13px;color:var(--dokufix-on-chrome);
+    max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     user-select:none;
-  }
-  .dirty-badge::before{
-    content:"";width:6px;height:6px;border-radius:50%;
-    background:var(--dokufix-saved);flex-shrink:0;
-    transition:background .2s ease;
-  }
-  body.is-dirty .dirty-badge{
-    background:var(--dokufix-accent-tint-12);
-    color:var(--dokufix-accent);
-    border-color:var(--dokufix-accent-tint-35);
-  }
-  body.is-dirty .dirty-badge::before{
-    background:var(--dokufix-accent);
-    animation:dirtyPulse 1.6s ease-in-out infinite;
   }
   @keyframes dirtyPulse{
     0%,100%{opacity:1}
     50%{opacity:.35}
   }
-  .version-badge{
-    font-size:11px;font-weight:600;letter-spacing:0.02em;
-    padding:4px 10px;border-radius:3px;
-    background:var(--dokufix-chrome-raised);color:var(--dokufix-on-chrome-faint);
-    border:1px solid var(--dokufix-chrome-line);
+  /* A text button: no background, no border, underlined on hover. */
+  header .version-badge,header .version-badge:hover{
+    font-size:12px;font-weight:600;letter-spacing:0.02em;
+    padding:0;border:0;border-radius:2px;background:transparent;
+    color:var(--dokufix-on-chrome-faint);
     cursor:pointer;
     font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
-    transition:color .15s ease, border-color .15s ease;
   }
-  .version-badge:hover{color:var(--dokufix-on-chrome);border-color:var(--dokufix-chrome-line-hover)}
+  header .version-badge:hover{color:var(--dokufix-on-chrome);text-decoration:underline}
   .version-badge:focus-visible{outline:2px solid var(--dokufix-focus-accent);outline-offset:2px}
-  .version-badge.persist-failed{
-    background:var(--dokufix-alert-tint);
+  header .version-badge.persist-failed{
     color:var(--dokufix-alert);
-    border-color:var(--dokufix-alert-line);
     animation:dirtyPulse 1.6s ease-in-out infinite;
   }
 
@@ -177,6 +166,26 @@
     font-size:12px;color:var(--dokufix-text-muted);
     flex:1;min-width:0;
   }
+  /* The dialog for a version's description (story 7.3): the frame of the
+     version dialog, a field and two buttons. */
+  .version-save{width:min(440px, calc(100vw - 48px))}
+  .version-save-field{
+    display:flex;flex-direction:column;gap:6px;
+    padding:16px 20px 20px;font-size:14px;color:var(--dokufix-text);
+  }
+  .version-save-field input{
+    font:inherit;padding:8px 10px;border-radius:4px;
+    border:1px solid var(--dokufix-line);background:var(--dokufix-surface);color:var(--dokufix-text);
+  }
+  .version-save-field input:focus-visible{outline:2px solid var(--dokufix-focus-accent);outline-offset:1px}
+  .version-save-cancel{
+    background:transparent;color:var(--dokufix-text);
+    border:1px solid var(--dokufix-line);cursor:pointer;
+    padding:8px 14px;border-radius:4px;
+    font-family:inherit;font-weight:600;font-size:13px;
+  }
+  .version-save-cancel:hover{background:var(--dokufix-surface-sunken)}
+  .version-save-cancel:focus-visible{outline:2px solid var(--dokufix-focus-accent);outline-offset:2px}
   header .spacer{flex:1}
   header button{
     background:var(--dokufix-accent);color:var(--dokufix-on-accent);border:0;
@@ -218,12 +227,14 @@
   .menu button+button{border-top:1px solid var(--dokufix-chrome-divider) !important}
   .menu .m-title{font-size:14px;font-weight:700;letter-spacing:-0.005em;color:var(--dokufix-on-chrome)}
   .menu .m-sub{font-size:12px;color:var(--dokufix-on-chrome-faint);font-weight:400;line-height:1.4}
-  .menu .m-title .badge{
-    display:inline-block;background:var(--dokufix-accent);color:var(--dokufix-on-accent);
-    font-size:9px;font-weight:800;letter-spacing:0.06em;
-    padding:1px 6px;border-radius:2px;margin-left:6px;
-    vertical-align:1px;
-  }
+  .menu button{white-space:normal}
+  .menu button[hidden]{display:none}
+  /* "Mehr": shorter, its entries after a column for the check mark of the
+     numbering, a checkbox item. */
+  #more-wrap .menu{min-width:240px}
+  #more-wrap .m-title{padding-left:1.4em;position:relative}
+  #numbering-btn .m-title::before{content:"✓";position:absolute;left:0;visibility:hidden}
+  #numbering-btn[aria-checked="true"] .m-title::before{visibility:visible}
   .layout{
     flex:1;
     display:grid;
@@ -288,14 +299,9 @@
     font-size:16px;
   }
 
-  /* Toggle-button active state */
-  header button.toggle-on{
-    background:var(--dokufix-accent);color:var(--dokufix-on-accent);border-color:var(--dokufix-accent);
-  }
-  header button.toggle-on:hover{background:var(--dokufix-accent-hover);border-color:var(--dokufix-accent-hover)}
   @media (max-width:820px){
     .layout{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
-    header .hint{display:none}
+    .header-actions>.sep{display:none}
 
     /* Hamburger appears, action buttons collapse into a panel */
     .hamburger{display:inline-flex}
@@ -321,6 +327,8 @@
       width:100%;text-align:left;justify-content:flex-start;
       padding:10px 14px;
     }
+    /* A menu's button gives way to its menu beside it, as before story 7.2. */
+    .header-actions>.menu-wrap>button{flex-shrink:1}
     /* Download submenu inlines into the panel instead of overlaying */
     .header-actions .menu-wrap .menu{
       position:static;
@@ -389,6 +397,31 @@
   }
   body.mode-view .toggle-back{display:inline-block}
 
+  /* Story 7.4: the line over a draft, in read mode only. One plain line in
+     the text column, no card; below "Editor ↩", the magnifier and the link
+     "Lizenzhinweise", so it takes the preview's top padding. */
+  .draft-line{display:none}
+  body.mode-view .draft-line:not([hidden]){
+    display:block;
+    max-width:950px;margin:0 auto;padding:80px 32px 0;
+    font-size:15px;line-height:1.5;color:var(--dokufix-text-muted);
+  }
+  body.mode-view .draft-line:not([hidden]) + #preview{padding-top:24px}
+  .draft-line button{
+    font:inherit;color:var(--dokufix-link);background:none;border:0;padding:0;
+    text-decoration:underline;cursor:pointer;
+  }
+  .draft-line button:focus-visible{outline:2px solid var(--dokufix-focus);outline-offset:2px}
+  @media (max-width:820px){
+    body.mode-view .draft-line:not([hidden]){max-width:100%;padding:64px 22px 0}
+    body.mode-view .draft-line:not([hidden]) + #preview{padding-top:20px}
+  }
+  /* Story 7.5: the hint of an empty editor in the preview, plain muted text in
+     the column, no card; transient, so no download carries it. Edit mode shows
+     its edit paragraphs, read mode its read paragraph. */
+  .empty-hint{color:var(--dokufix-text-muted)}
+  body.mode-view .empty-hint-edit, body:not(.mode-view) .empty-hint-read{display:none}
+
   /* Right-side scrollspy rail, the layout. Its look is a document style and lives
      in #dokufix-doc-css, where the rail is hidden by default. On wide viewports
      (and only in read mode for the editor), the body becomes a 2-column grid:
@@ -419,6 +452,11 @@
       padding-left:0;
       padding-right:0;
     }
+    body.mode-view:has(aside.dokufix-rail.has-items) .draft-line:not([hidden]){
+      max-width:1000px;
+      padding-left:0;
+      padding-right:0;
+    }
     body.mode-view aside.dokufix-rail.has-items{
       display:block;
       position:sticky;
@@ -429,7 +467,7 @@
     }
   }
 
-  /* ---------- "license information" ----------
+  /* ---------- "Lizenzhinweise" ----------
      The link and its view (src/app/licences.js). It belongs to the page's
      frame, not to the document, so its styles are here and, for the read-only
      exports, once more in READONLY_FRAME_CSS (src/app/downloads/export-body.js):
@@ -466,14 +504,6 @@
      hangs below the toolbar at its right edge (the toolbar is the positioned
      ancestor), so it is inside the window wherever the link stands. */
   .header-actions>.dokufix-licences{color:var(--dokufix-on-chrome-faint);flex-shrink:0}
-  /* The link needs about 110 px of the row. The hint gives them back where the
-     row would otherwise be too short: measured in Chromium, without this rule
-     the row wraps below 1271 px and "Lesen" leaves the window below 1106 px,
-     which before the link happened below 1160 and 995 px. With it the limits
-     are 1111 and 989 px. */
-  @media (max-width:1300px){
-    header .hint{display:none}
-  }
   .header-actions>.dokufix-licences summary:hover{color:var(--dokufix-on-chrome)}
   .header-actions .dokufix-licences-view{top:calc(100% + 8px);right:24px;z-index:60}
   @media (max-width:820px){

@@ -4,6 +4,9 @@ import { fallbackUuidFromLocation } from './document.js';
 import { sourceEl } from './dom.js';
 import { state } from './state.js';
 import { escapeHtml } from './html.js';
+import { deriveDocTitle } from './frontmatter.js';
+import { askDescription } from './save-dialog.js';
+import { render } from './render.js';
 
 // --- Browser-side persistence (IndexedDB) ---------------------
 // One record per dokufix file lives in IDB under its UUID, in store 'docs':
@@ -161,7 +164,7 @@ export async function persistDoc(){
     console.warn('IDB persist failed:', e);
     if (e instanceof DocConflict && !conflictTold){
       conflictTold = true;
-      alert('Dieses Dokument wurde in einem anderen Tab geändert. Was hier geschrieben wird, speichert der Browser nicht mehr: zum Behalten „Mit Editor“ herunterladen, sonst neu laden.');
+      alert('Dieses Dokument wurde in einem anderen Tab geändert. Was hier geschrieben wird, speichert der Browser nicht mehr: zum Behalten „Als Datei sichern“, sonst neu laden.');
     }
     setPersistFailed(true, conflictTold ? 'Achtung: In einem anderen Tab geändert, dieser Tab speichert nicht mehr im Browser. Neu laden.' : undefined);
     return false;
@@ -196,6 +199,8 @@ export function setPersistFailed(failed, title = 'Achtung: Versionsdaten konnten
     versionBtn.classList.toggle('persist-failed', failed);
     versionBtn.title = failed ? title : VERSION_BADGE_TITLE;
   }
+  // The state line names where the draft lives; before the init's first call there is no baseline yet.
+  if (state.initDone) updateDirtyState();
 }
 
 async function commitNewVersion(message){
@@ -220,6 +225,8 @@ async function commitNewVersion(message){
 
 export function updateVersionBadge(){
   if (versionBtn) versionBtn.textContent = 'v' + state.currentVersion;
+  // A save by Ctrl+S with the version dialog open: its list follows.
+  if (versionModal && versionModal.open) renderVersionModalBody();
 }
 
 export function formatVersionDate(iso){
@@ -234,7 +241,7 @@ function renderVersionModalBody(){
   const body = versionModal && versionModal.querySelector('.version-modal-body');
   if (!body) return;
   if (!state.versionHistory.length){
-    body.innerHTML = '<p class="version-empty">Noch keine Versionen gespeichert. Beim ersten Download „Mit Editor" wird Version 1 angelegt.</p>';
+    body.innerHTML = '<p class="version-empty">Noch keine Versionen gespeichert. Beim ersten „Als Datei sichern“ wird Version 1 angelegt.</p>';
     return;
   }
   const items = [...state.versionHistory].reverse().map(e => {
@@ -271,13 +278,9 @@ export function registerVersionDialog(){
           setTimeout(() => commitBtn.classList.remove('shake'), 400);
           return;
         }
-        const raw = window.prompt(
-          'Beschreibung dieser Version (leer lassen für ohne):',
-          ''
-        );
-        if (raw === null) return;
-        await commitNewVersion(raw.trim());
-        renderVersionModalBody();
+        const description = await askDescription('commit');
+        if (description === null) return;
+        await commitNewVersion(description);
       });
     }
   }
@@ -288,16 +291,41 @@ export function registerVersionDialog(){
 // into this HTML file (#dokufix-source, or the demo text for a fresh dokufix file).
 // "dirty" means: the user has unsaved changes relative to the file on disk.
 // A "Mit Editor"-Download resets the baseline to the new saved content.
+// The tab: "● " when dirty, the document's title, then the bare name of the
+// file's <title> ("dokufix", or a theme's name), which "Mit Editor" saves.
 export const baseTitle = document.title;
 const dirtyBadgeEl = document.getElementById('dirty-badge');
-// What the badge says when nothing changed: the text it has in src/index.html.
-// "Mit Editor" writes it into the saved file, which opens clean.
-export const CLEAN_BADGE_TEXT = 'wie in Datei';
+const docTitleEl = document.getElementById('doc-title');
+const draftLineEl = document.getElementById('draft-line');
+// What the badge and its title say when nothing changed: as in src/index.html.
+// "Mit Editor" writes them into the saved file, which opens clean; the draft
+// line's built text likewise.
+export const CLEAN_BADGE_TEXT = 'wie in der Datei';
+export const CLEAN_BADGE_TITLE = 'Der Text im Editor ist der, der in dieser Datei steht.';
+export const DRAFT_LINE_TEXT = 'Entwurf aus diesem Browser · weicht von der Datei ab · ';
+export const DRAFT_LINE_BUTTON = 'Stand der Datei zeigen';
 export function updateDirtyState(){
   const dirty = sourceEl.value !== state.cleanBaseline;
-  document.body.classList.toggle('is-dirty', dirty);
-  document.title = (dirty ? '● ' : '') + baseTitle;
-  if (dirtyBadgeEl) dirtyBadgeEl.textContent = dirty ? 'geändert' : CLEAN_BADGE_TEXT;
+  // Clean again (a save): the file's document is the draft, nothing to switch to.
+  if (!dirty && state.showFile){ state.showFile = false; render(); }
+  // The title of what is shown: the file's document while read mode shows it.
+  const title = deriveDocTitle(state.showFile ? state.cleanBaseline : sourceEl.value, '');
+  document.title = (dirty ? '● ' : '') + (title ? title + ' – ' : '') + baseTitle;
+  if (dirtyBadgeEl){
+    // While storage fails the draft is only in this page: the words must not claim a save (story 7.4).
+    const [text, why] = !dirty ? [CLEAN_BADGE_TEXT, '']
+      : persistFailedFlag ? ['Entwurf · nicht im Browser gesichert · weicht von der Datei ab', 'Der Browser speichert den Entwurf nicht; er geht verloren, wenn die Seite geschlossen wird.']
+      : ['Entwurf im Browser gesichert · weicht von der Datei ab', 'Der Entwurf liegt im Speicher dieses Browsers, nicht in der Datei.'];
+    dirtyBadgeEl.textContent = text;
+    dirtyBadgeEl.title = dirty ? text + '. ' + why + ' „Als Datei sichern“ legt ihn als Datei ab.' : CLEAN_BADGE_TITLE;
+  }
+  if (draftLineEl){
+    draftLineEl.hidden = !dirty;
+    draftLineEl.querySelector('span').textContent = state.showFile ? 'Stand der Datei · im Browser liegt ein Entwurf · ' : DRAFT_LINE_TEXT;
+    draftLineEl.querySelector('button').textContent = state.showFile ? 'Entwurf zeigen' : DRAFT_LINE_BUTTON;
+  }
+  // The header names the document; the tab keeps the bare name without a title (7.1).
+  if (docTitleEl){ docTitleEl.textContent = title || 'Ohne Titel'; docTitleEl.title = title; }
 }
 
 // Loading the file's document is async (its block may need decompression). See the async init in src/app.js.

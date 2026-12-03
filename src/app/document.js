@@ -2,20 +2,21 @@ import { ungzipB64 } from './gzip.js';
 
 // --- Demo text and this file's document ------------------------
 // Both live in data blocks of the page, not in this script:
-//   #dokufix-demo    the immutable original demo text, for "Demo zurücksetzen"
+//   #dokufix-demo    the demo text, only in the built file and the showcase
+//                    (a save leaves it out, story 7.5); "Beispiel laden" loads it
 //   #dokufix-source  this file's document; empty in a fresh dokufix file
 // A block holds {"text": …} (as built from src/demo.md) or {"gz": …} (gzip +
-// base64, as "Mit Editor" writes it). Saving writes the blocks of the cloned
+// base64, as "Mit Editor" writes the document; a file saved before story 7.5
+// carries the demo block so as well). Saving writes the blocks of the cloned
 // document through the DOM, so nothing depends on the text of this script,
 // which the build minifies. The async init in src/app.js reads both.
 export async function readTextBlock(id){
-  const out = { text: '', gz: '' };
+  const out = { text: '' };
   const el = document.getElementById(id);
   if (!el) return out;
   try {
     const parsed = JSON.parse((el.textContent || '').trim() || '{}');
     if (parsed && typeof parsed.gz === 'string' && parsed.gz){
-      out.gz = parsed.gz;
       out.text = await ungzipB64(parsed.gz);
     } else if (parsed && typeof parsed.text === 'string'){
       out.text = parsed.text;

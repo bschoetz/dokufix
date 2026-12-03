@@ -293,9 +293,8 @@ export async function inlineAssetRefsAsDataUrls(html){
 
 // Build the JSON payload for the #dokufix-assets script block. Includes any
 // asset referenced by the current source AND any referenced in history
-// snapshots — every prior version stays fully reconstructible from the file —
-// AND any the demo text refers to, so that "Demo zurücksetzen" shows its
-// images in every saved file (Ben, 2026-10-03).
+// snapshots — every prior version stays fully reconstructible from the file.
+// Not those of the demo text: a saved file carries none (story 7.5).
 //
 // An asset that storage does not hold, or every asset when storage is not
 // there at all, is taken from this page's own block if it is there: a file
@@ -303,7 +302,6 @@ export async function inlineAssetRefsAsDataUrls(html){
 // as before.
 export async function bakeAssetsForDocument(){
   const hashes = new Set(collectAssetHashes(sourceEl.value));
-  for (const h of collectAssetHashes(state.demoText)) hashes.add(h);
   for (const e of state.versionHistory){
     if (!e || typeof e.s !== 'string' || !e.s) continue;
     try {

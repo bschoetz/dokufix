@@ -14,12 +14,13 @@ import { state } from './app/state.js';
 import { loadDocState, sanitizeVersion, isValidEntry, setPersistFailed, updateVersionBadge, registerVersionDialog, updateDirtyState } from './app/persistence.js';
 import { render } from './app/render.js';
 import { registerRailClicks } from './app/rail.js';
-import { registerEditorInput, registerReset, registerNumbering, registerHamburger, registerViewToggle, registerLicences, readModeStep } from './app/editor.js';
+import { registerEditorInput, registerNewAndSample, registerNumbering, registerHamburger, registerViewToggle, registerDraftLine, registerLicences, readModeStep } from './app/editor.js';
 import { registerDownloadMenu, menuStep } from './app/downloads/menu.js';
 import { registerSearch, closeSearch, searchStep } from './app/search.js';
 import { registerLargeViewKeys, largeViewStep } from './app/large-view.js';
 import { filterFieldStep } from './app/filter.js';
 import { registerEscape } from './app/escape.js';
+import { registerSaveDialog, saveDialogStep } from './app/save-dialog.js';
 
 // A page whose script tag of Mermaid failed has no mermaid; the script runs
 // on, and every Mermaid diagram becomes a warning (app/diagrams.js). BPMN
@@ -51,19 +52,23 @@ registerVersionDialog();
 registerRailClicks();
 registerEditorInput();
 registerImageInput();
-registerReset();
+registerNewAndSample();
 registerDownloadMenu();
 registerNumbering();
 registerHamburger();
 registerViewToggle();
+registerDraftLine();
 registerStorageBanner();
 registerLicences();
+// The dialog for a version's description and Ctrl+S (story 7.3).
+registerSaveDialog();
 // The order of Escape, one listener on window in the capture phase: one Escape
-// closes the first of these that is open, and nothing else. The large view of
-// a diagram, which lies over everything; the search panel; a table filter's
+// closes the first of these that is open, and nothing else. The dialog for a
+// version's description, which lies over everything, read mode included; the
+// large view of a diagram; the search panel; a table filter's
 // field that holds text, with the focus in it; the download menu (edit mode);
 // read mode itself.
-registerEscape(document, [largeViewStep, searchStep, filterFieldStep, menuStep, readModeStep]);
+registerEscape(document, [saveDialogStep, largeViewStep, searchStep, filterFieldStep, menuStep, readModeStep]);
 // "+" and "-" of the large view of a diagram (window, capture).
 registerLargeViewKeys(document);
 // The search reads the preview and opens in read mode; leaving read mode, in
@@ -79,8 +84,12 @@ new MutationObserver(() => { if (!inReadMode()) closeSearch(); })
 (async () => {
   const demo = await readTextBlock('dokufix-demo');
   state.demoText = demo.text;
-  state.demoGz = demo.gz;
-  const fallback = (await readTextBlock('dokufix-source')).text || state.demoText;
+  const ownText = (await readTextBlock('dokufix-source')).text;
+  // "Beispiel laden" only in the built file and the showcase: a saved or an
+  // injected file has a document of its own, even one with a demo block (story 7.5).
+  state.sampleOffered = !!demo.text && !ownText;
+  document.getElementById('sample-btn').hidden = !state.sampleOffered;
+  const fallback = ownText || state.demoText;
 
   // Open IDB once up front. If the browser refuses (private mode in some
   // browsers, file:// quirks), surface the banner — but keep going in a
@@ -124,7 +133,7 @@ new MutationObserver(() => { if (!inReadMode()) closeSearch(); })
   }
 
   // Baseline = what's actually baked into THIS file. A draft restored from
-  // IDB that differs from the baseline correctly reads as "geändert".
+  // IDB that differs from the baseline correctly reads as a draft (story 7.4).
   state.cleanBaseline = fallback;
   // A record exists (storedSource is a string) → respect it even if it's
   // empty — that means the user cleared the textarea deliberately. No
