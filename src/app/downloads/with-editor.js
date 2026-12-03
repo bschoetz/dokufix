@@ -107,6 +107,11 @@ export async function downloadWithEditor(){
       draftLineClone.querySelector('span').textContent = DRAFT_LINE_TEXT;
       draftLineClone.querySelector('button').textContent = DRAFT_LINE_BUTTON;
     }
+    // The preview's head as built (story 7.6): "aktuell", "Mitscrollen" on; the
+    // switch's choice is the browser's (localStorage), not the file's.
+    const stateClone = docClone.querySelector('#preview-state');
+    if (stateClone) stateClone.textContent = 'aktuell';
+    docClone.querySelector('#follow-btn')?.setAttribute('aria-checked', 'true');
     // The document's title in the header is written on load, empty as built.
     const docTitleClone = docClone.querySelector('#doc-title');
     if (docTitleClone){ docTitleClone.textContent = ''; docTitleClone.removeAttribute('title'); }

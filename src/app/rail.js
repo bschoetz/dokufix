@@ -33,7 +33,7 @@ export function registerRailClicks(){
 }
 // Reading line: where in the viewport we consider "what the reader is currently looking at".
 // 25 % from the top — under the eye-line of someone scanning new content.
-const READING_LINE_RATIO = 0.25;
+export const READING_LINE_RATIO = 0.25;
 
 // One scroll handler at a time; track it so buildRail can swap it on re-render.
 let railScrollHandler = null;

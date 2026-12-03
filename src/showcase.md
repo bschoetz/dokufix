@@ -115,7 +115,7 @@ sequenceDiagram
     participant mermaid
     participant bpmn as bpmn-js
     Nutzerin->>+dokufix: Markdown eintippen
-    Nutzerin->>+dokufix: "Aktualisieren" klicken
+    Nutzerin->>+dokufix: kurz innehalten
     dokufix->>marked: Parsen
     marked-->>dokufix: HTML
     dokufix->>mermaid: Mermaid-Diagramme zeichnen

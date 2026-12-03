@@ -23,7 +23,9 @@ Manchmal sollen Empfänger gar nichts ändern können — bei einer veröffentli
 
 Der Reiter des Browsers trägt den Titel des Dokuments, dann den Namen der Datei: „dokufix“, in einer Datei mit eigenem Erscheinungsbild den Namen des Kunden. Ein „●“ davor heißt, dass der Text von der Datei abweicht; ohne Überschrift steht dort nur der Name. Eine Datei „Mit Editor“ braucht beim Öffnen Internet: Ohne Netz zeigt die Vorschau nur eine Warnung, die das sagt und für das Lesen ohne Internet die Fassung „Nur lesen“ nennt.
 
-In der Bearbeitungsansicht steht oben links der Titel des Dokuments, daneben die Version, darunter, wo der Text liegt: „wie in der Datei“ oder „Entwurf im Browser gesichert · weicht von der Datei ab“. Rechts: „Lesen →“, dann die eine farbige Aktion „Als Datei sichern“, die eine neue Datei mit Editor herunterlädt, wie „Mit Editor“ unter „Herunterladen ▾“ und wie Strg + S, auch im Lesemodus; die geöffnete Datei bleibt, wie sie ist. Hat sich der Text geändert, fragt ein kleines Fenster vorher „Was hat sich geändert?“: Eingabe sichert, auch mit leerem Feld, Esc oder „Abbrechen“ sichert nichts, und der Entwurf bleibt. „Mehr ▾“ hält „Neues Dokument“, das den Editor leert, „Überschriften nummerieren“ und, nur in der leeren Datei, „Beispiel laden“ mit diesem Text; beide fragen nicht, Strg + Z holt den Text davor zurück. Ist der Editor leer, sagt die Vorschau, was hineingehört. „Aktualisieren“ im Kopf der Vorschau rendert neu, wie Strg + Eingabe.
+In der Bearbeitungsansicht steht oben links der Titel des Dokuments, daneben die Version, darunter, wo der Text liegt: „wie in der Datei“ oder „Entwurf im Browser gesichert · weicht von der Datei ab“. Rechts: „Lesen →“, dann die eine farbige Aktion „Als Datei sichern“, die eine neue Datei mit Editor herunterlädt, wie „Mit Editor“ unter „Herunterladen ▾“ und wie Strg + S, auch im Lesemodus; die geöffnete Datei bleibt, wie sie ist. Hat sich der Text geändert, fragt ein kleines Fenster vorher „Was hat sich geändert?“: Eingabe sichert, auch mit leerem Feld, Esc oder „Abbrechen“ sichert nichts, und der Entwurf bleibt. „Mehr ▾“ hält „Neues Dokument“, das den Editor leert, „Überschriften nummerieren“ und, nur in der leeren Datei, „Beispiel laden“ mit diesem Text; beide fragen nicht, Strg + Z holt den Text davor zurück. Ist der Editor leer, sagt die Vorschau, was hineingehört.
+
+Die Vorschau folgt dem Schreiben nach einer kurzen Pause; ihr Kopf sagt „aktuell“ oder „nicht aktuell“. „Aktualisieren“ daneben rendert sofort, wie Strg + Eingabe, bei sehr großen Dokumenten nur diese beiden. Die Überschrift des Abschnitts, in dem die Schreibmarke steht, trägt in der Vorschau links einen feinen Strich; mit „Mitscrollen“ rollt die Vorschau zu ihm. Ein Klick auf eine Überschrift der Vorschau setzt die Schreibmarke auf ihre Zeile, und „Editor ↩“ und „Lesen →“ wechseln an die Überschrift, unter der Sie gerade sind. Gekoppelt wird über die Reihenfolge der Überschriften mit „#“; eine mit „===“ oder „---“ unterstrichene oder eine HTML-Überschrift schaltet die Kopplung für das Dokument ab.
 
 Zeigt der Lesemodus einen Entwurf aus diesem Browser, etwa wenn Sie eine Datei mit Entwurf wieder öffnen, sagt das eine Zeile über dem Text; „Stand der Datei zeigen“ zeigt den Text der Datei, „Entwurf zeigen“ wieder den Entwurf. Verworfen wird dabei nichts.
 
@@ -173,7 +175,7 @@ Ein Suchfeld steht auch allein über einer Tabelle. Ohne Angabe hinter `filter` 
 <!-- dokufix: filter -->
 | Taste | Wirkung |
 |---|---|
-| Strg + Eingabe | im Editor neu rendern[^tasten] |
+| Strg + Eingabe | im Editor sofort neu rendern[^tasten] |
 | Strg + S | als Datei sichern, auch im Lesemodus; auf dem Mac Cmd + S |
 | `/` | im Lesemodus die Suche öffnen, wie die Lupe oben rechts |
 | Esc | eines nach dem anderen schließen: das Fenster zum Sichern, die große Ansicht, die Suche, den Text im Suchfeld einer Tabelle, zuletzt den Lesemodus |
@@ -519,7 +521,7 @@ Probieren Sie es aus: Klicken Sie oben rechts auf **„Editor ↩"**, ändern Si
 
 [^version]: Jede Speicherung „Mit Editor“ wird eine neue Version mit Datum und Beschreibung, zuletzt `🟢 gespeichert`. Die Version `v1`, `v2` … neben dem Titel öffnet die Liste aller Versionen; „Neue Version festschreiben“ dort fragt im selben Fenster nach der Beschreibung und legt eine Version ohne Datei an.
 
-[^tasten]: Auf dem Mac ist es Cmd + Eingabe. Gerendert wird auch über den Knopf „Aktualisieren (Strg+Enter)“ im Kopf der Vorschau; erst danach zeigen Vorschau, Inhaltsverzeichnis und Schiene den neuen Stand.
+[^tasten]: Auf dem Mac ist es Cmd + Eingabe. Sonst rendert die Vorschau nach einer kurzen Pause im Schreiben von selbst, bei sehr großen Dokumenten nur hiermit oder mit dem Knopf „Aktualisieren (Strg+Enter)“ im Kopf der Vorschau.
 
 [^ort]: Dieselbe Fußnote steht in einer Karte und in einem Hinweis.
 

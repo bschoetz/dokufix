@@ -2,14 +2,17 @@ import { sourceEl, btnEl } from './dom.js';
 import { licencesHtml } from './licences.js';
 import { state } from './state.js';
 import { scheduleSave, updateDirtyState } from './persistence.js';
-import { render } from './render.js';
+import { render, scheduleRender } from './render.js';
 import { TRANSIENT_ATTR } from './transient.js';
+import { landInEditor, landInReader, readerPlace, newSwitch, isLastSwitch } from './place.js';
 
 // --- "Aktualisieren" in the preview's head, and typing -----------
+// Typing schedules a render after a pause (story 7.6); the button and
+// Ctrl+Enter render at once, and cancel it.
 export function registerEditorInput(){
-  btnEl.addEventListener('click', render);
+  btnEl.addEventListener('click', () => render());
 
-  sourceEl.addEventListener('input', () => { scheduleSave(); updateDirtyState(); });
+  sourceEl.addEventListener('input', () => { scheduleSave(); updateDirtyState(); scheduleRender(); });
   sourceEl.addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault();
@@ -81,30 +84,39 @@ export function registerViewToggle(){
   const viewBtn = document.getElementById('view-btn');
   const editBtn = document.getElementById('edit-btn');
   viewBtn.addEventListener('click', async () => {
+    const n = newSwitch();
     await render();              // make sure preview reflects latest source
+    if (!isLastSwitch(n)) return;
     document.body.classList.add('mode-view');
-    window.scrollTo(0, 0);
-    document.getElementById('preview').scrollTop = 0;
+    // At the heading of the cursor's section (story 7.6), else the top.
+    await landInReader(n);
   });
-  editBtn.addEventListener('click', leaveReadMode);
+  editBtn.addEventListener('click', leaveReadModeLogged);
 }
 
 // Read mode is left, the focus goes to the source, and the preview shows the
-// draft again where it showed the file's document (story 7.4).
-function leaveReadMode(){
+// draft again where it showed the file's document (story 7.4). Source and
+// preview land at the heading the reader was under (story 7.6); where the
+// file's document was shown, at the heading of the same id in the draft.
+async function leaveReadMode(){
+  const n = newSwitch(), { i, id } = readerPlace(), shownFile = state.showFile;
   document.body.classList.remove('mode-view');
-  sourceEl.focus();
-  if (!state.showFile) return;
-  state.showFile = false;
-  updateDirtyState();
-  render();
+  sourceEl.focus({ preventScroll: true });
+  if (shownFile){
+    state.showFile = false;
+    updateDirtyState();
+    await render();
+  }
+  await landInEditor(i, shownFile && id, n);
 }
+// A listener and Escape ignore the promise: what fails is logged, not unhandled.
+const leaveReadModeLogged = () => leaveReadMode().catch(err => console.error('Leaving read mode failed:', err));
 
 // The step of Escape (src/app/escape.js), the last of the list: read mode is
 // left, as by "Editor ↩".
 export const readModeStep = {
   applies: () => document.body.classList.contains('mode-view'),
-  close: leaveReadMode,
+  close: leaveReadModeLogged,
 };
 
 // The line over a draft in read mode (story 7.4): its button shows the file's

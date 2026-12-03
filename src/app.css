@@ -278,6 +278,33 @@
     padding:5px 10px;border-radius:4px;cursor:pointer;transition:background .12s ease;
   }
   .img-btn:hover{background:var(--dokufix-surface-sunken)}
+  /* Story 7.6: the preview's head says whether it shows the source as it is
+     ("aktuell", "nicht aktuell"), and holds the switch "Mitscrollen", quiet,
+     not coloured like the main action. */
+  .preview-state{margin-left:auto;font-weight:600}
+  .preview-state ~ .img-btn{margin-left:0}
+  .pane-preview .pane-header > *{white-space:nowrap}
+  /* The head on one line down to 1 024 px: the key goes into the tooltip. */
+  @media (max-width:1300px){ .render-key{display:none} }
+  .follow-btn{
+    background:transparent;border:1px solid var(--dokufix-line-strong);color:var(--dokufix-text-muted);
+    font:600 10px/1 var(--dokufix-font-body);letter-spacing:0.14em;text-transform:uppercase;
+    padding:5px 10px;border-radius:4px;cursor:pointer;
+  }
+  .follow-btn::before{
+    content:"";display:inline-block;width:7px;height:7px;margin-right:6px;
+    border:1px solid currentColor;border-radius:50%;box-sizing:border-box;
+  }
+  .follow-btn[aria-checked="true"]{color:var(--dokufix-text)}
+  .follow-btn[aria-checked="true"]::before{background:currentColor}
+  .follow-btn:hover{background:var(--dokufix-surface-sunken)}
+  .follow-btn:focus-visible{outline:2px solid var(--dokufix-focus);outline-offset:2px}
+  /* The mark of the cursor's section: a thin rule in the accent colour left
+     of the heading, no tint, in edit mode only. Two shadows, the first in the
+     page's colour over the second, leave a rule of 3 px 9 px from the text. */
+  body:not(.mode-view) .place-mark{
+    box-shadow:-9px 0 0 var(--dokufix-surface), -12px 0 0 var(--dokufix-accent);
+  }
   .pane-source{position:relative}
   .drop-overlay{
     position:absolute;inset:32px;border:2px dashed var(--dokufix-link);border-radius:8px;

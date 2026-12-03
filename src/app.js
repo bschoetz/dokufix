@@ -21,6 +21,7 @@ import { registerLargeViewKeys, largeViewStep } from './app/large-view.js';
 import { filterFieldStep } from './app/filter.js';
 import { registerEscape } from './app/escape.js';
 import { registerSaveDialog, saveDialogStep } from './app/save-dialog.js';
+import { registerPlace } from './app/place.js';
 
 // A page whose script tag of Mermaid failed has no mermaid; the script runs
 // on, and every Mermaid diagram becomes a warning (app/diagrams.js). BPMN
@@ -58,6 +59,8 @@ registerNumbering();
 registerHamburger();
 registerViewToggle();
 registerDraftLine();
+// The mark of the cursor's section, the click on a preview heading, "Mitscrollen" (story 7.6).
+registerPlace();
 registerStorageBanner();
 registerLicences();
 // The dialog for a version's description and Ctrl+S (story 7.3).
