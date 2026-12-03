@@ -81,7 +81,9 @@
   <section class="pane pane-preview">
     <div class="pane-header">
       <span>Vorschau</span>
-      <button id="render-btn" type="button" class="img-btn">Aktualisieren (Strg+Enter)</button>
+      <span id="preview-state" class="preview-state" title="Die Vorschau folgt dem Schreiben nach einer kurzen Pause; bei sehr großen Dokumenten erst mit „Aktualisieren“ oder Strg+Enter.">aktuell</span>
+      <button id="follow-btn" type="button" class="follow-btn" role="switch" aria-checked="true" title="Die Vorschau zeigt den Abschnitt, in dem die Schreibmarke steht.">Mitscrollen</button>
+      <button id="render-btn" type="button" class="img-btn" title="Strg+Enter">Aktualisieren<span class="render-key"> (Strg+Enter)</span></button>
     </div>
     <p id="draft-line" class="draft-line" hidden><span>Entwurf aus diesem Browser · weicht von der Datei ab · </span><button type="button">Stand der Datei zeigen</button></p>
     <article id="preview" class="dokufix-doc"></article>

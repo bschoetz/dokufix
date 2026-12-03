@@ -19,6 +19,7 @@ import { attachSvgDownloads } from './diagram-downloads.js';
 import { buildCodeLines, attachCodeCopy } from './code-blocks.js';
 import { attachLiveViewers, stopLiveViewers } from './live-viewer.js';
 import { makeRenderQueue } from './render-queue.js';
+import { noteRender, renderStarts, setCurrent, markSection } from './place.js';
 
 // --- From source to preview ------------------------------------------------
 // One render is four steps:
@@ -94,9 +95,30 @@ export const RUNTIME_PASSES = [
 // is fulfilled when the preview is the newest render's, and is never
 // rejected: whatever fails ends as a warning in the document and a line in
 // the console. The queue is makeRenderQueue()'s (src/app/render-queue.js).
-export const render = makeRenderQueue(renderOnce);
+// Every render cancels one that typing scheduled (story 7.6): Ctrl+Enter,
+// "Aktualisieren", an export, the mode switch.
+const queue = makeRenderQueue(renderOnce);
+let timer = null;
+export function render(){
+  clearTimeout(timer);
+  timer = null;
+  return queue();
+}
 
-const HINT = 'Hier erscheint die Vorschau. Schreiben Sie links Markdown, etwa „# Titel“ für die Überschrift; „Aktualisieren“ oder Strg+Enter zeigt es hier.';
+// The preview follows typing (story 7.6): a render after a pause, through the
+// queue, so a newer one aborts a BPMN layout still running. Above a size one
+// render blocks the page too long to follow each pause: the preview waits for
+// Ctrl+Enter and says "nicht aktuell". Both numbers are measured by
+// tests/messung-vorschau.mjs, see src/README.md, "Measurements".
+export const RENDER_PAUSE = 300;
+export const FOLLOW_MAX = 320000;
+export function scheduleRender(){
+  setCurrent(false);
+  clearTimeout(timer);
+  timer = sourceEl.value.length > FOLLOW_MAX ? null : setTimeout(render, RENDER_PAUSE);
+}
+
+const HINT = 'Hier erscheint die Vorschau. Schreiben Sie links Markdown, etwa „# Titel“ für die Überschrift; die Vorschau folgt nach einer kurzen Pause.';
 const SAMPLE_HINT = 'Ein Beispiel mit allem, was dokufix kann: „Mehr ▾“, „Beispiel laden“.';
 const READ_HINT = 'Dieses Dokument ist leer. „Editor ↩“ oben rechts öffnet es zum Schreiben.';
 // Edit mode shows the first ones, read mode the last (app.css): switching modes does not always render.
@@ -114,11 +136,14 @@ function emptyHint(){
 let renders = 0;
 
 async function renderOnce(signal) {
+  let source = null;
   try {
     // A live viewer still running goes first: whatever this render does, the
     // figure it stands in is replaced (src/app/live-viewer.js).
     stopLiveViewers();
-    const source = state.showFile ? state.cleanBaseline : sourceEl.value, parts = readParts(source), partToken = ++renders;
+    source = state.showFile ? state.cleanBaseline : sourceEl.value;
+    renderStarts();
+    const parts = readParts(source), partToken = ++renders;
     const markdown = partsMarkdown(source, parts, partToken);
     let html;
     // A file with the editor opened without a network has no marked (its
@@ -171,5 +196,13 @@ async function renderOnce(signal) {
     // other by their rails (tests/durchlaeufe.mjs, case 2), and it is cheap.
     try { buildRail(previewEl); }
     catch (err) { console.error('Rail failed:', err); }
+    // Ended un-aborted: the preview holds this source's headings (src/app/place.js);
+    // where it is the editor's text now, "aktuell", and the mark.
+    if (!signal.aborted && source !== null){
+      try {
+        noteRender(source, !state.showFile && source === sourceEl.value);
+        markSection();
+      } catch (err) { console.error('Place mark failed:', err); }
+    }
   }
 }

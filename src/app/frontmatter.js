@@ -415,16 +415,35 @@ export function readParts(source){
     const title = part.fm && part.fm.data && part.fm.data.title;
     if (typeof title === 'string' && title.trim()) part.name = title;
     else {
-      const body = lines.slice(part.body, end), inCode = fences(body.join('\n'));
-      let at = 0;
-      for (const l of body){
-        const m = !inCode.some(k => at >= k.start && at < k.end) && HEADING_RE.exec(l);
-        if (m){ part.name = m[1]; break; }
-        at += l.length + 1;
-      }
+      const first = headingsOf(raw, part.body, end, 0)[0];
+      if (first) part.name = first.text;
     }
     return part;
   });
+}
+
+// The ATX headings of the lines [from, to) outside fenced code, each
+// { offset, text }: where its line starts, counted from `base`.
+function headingsOf(raw, from, to, base){
+  const body = raw.slice(from, to), inCode = fences(body.join('\n')), found = [];
+  let at = 0;
+  for (const l of body){
+    const m = !inCode.some(k => at >= k.start && at < k.end) && HEADING_RE.exec(l);
+    if (m) found.push({ offset: base + at, text: m[1] });
+    at += l.length + 1;
+  }
+  return found;
+}
+
+// The headings of a source in the order of the document, each { offset, text },
+// offset where its line starts: the body of every part, so neither a front
+// matter nor a part's header counts, nor a line in a fence. `> # x` and an
+// indented line do not match. The source side of the pairing in
+// src/app/place.js (story 7.6); the preview side is documentHeadings().
+export function sourceHeadings(source){
+  const raw = source.split('\n'), starts = [0];
+  for (const l of raw) starts.push(starts[starts.length - 1] + l.length + 1);
+  return readParts(source).flatMap(p => headingsOf(raw, p.body, p.end, starts[p.body]));
 }
 
 // The source without its headers: what Markdown the parts hold.

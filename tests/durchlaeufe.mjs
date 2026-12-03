@@ -136,6 +136,33 @@
 //                                1 024 px the header is one row, no button
 //                                taller than one line; the title "Ohne Titel"
 //                                for a text without "# " (story 7.2)
+//  20. the preview follows       the demo text: a word typed is in the preview
+//      typing, the place          after the pause, one render, the head
+//      survives the switch        "nicht aktuell" until then and "aktuell"
+//                                after; Ctrl+Enter while it waits renders
+//                                once; a document above the size waits for
+//                                Ctrl+Enter; an empty editor's hint says the
+//                                preview follows. Read mode at "Fußnoten",
+//                                "Editor ↩": the cursor on its line, the
+//                                source scrolled, the preview there and the
+//                                heading marked; "Lesen →": "Fußnoten" at the
+//                                top. A click on a preview heading puts the
+//                                cursor on its line; the mark follows the
+//                                cursor, none above the first heading;
+//                                "Mitscrollen" brings the section into view,
+//                                off it does not, and a reload keeps it off.
+//                                Escape in read mode lands as "Editor ↩"; a
+//                                drag over a heading's text and a click while
+//                                "nicht aktuell" leave the cursor; a key typed
+//                                while a render above the size runs leaves
+//                                "nicht aktuell". (The demo has no link in a
+//                                heading, so a click on one is not tried.)
+//                                No read-only export carries the mark. From
+//                                the file's document over a draft with one
+//                                heading more, "Editor ↩" lands at the same
+//                                heading. Typing during the layout of hund3
+//                                draws the new text after the pause, the
+//                                layout given up, no warning (story 7.6)
 //
 // and on a copy of src/ built with two passes more, as tests/speichern.mjs
 // builds a copy with another demo text (the product has no switch for this):
@@ -379,6 +406,17 @@ const DOC_WORKER = ['# Im Hintergrund', '[[toc]]', '## Groß', bpmnFence(HUND2),
 const DOC_LONG = ['# Lang', '## Hund', bpmnFence(HUND3), '## Schluss', 'Text.'].join('\n\n') + '\n';
 const DOC_SHORT = ['# Kurz', '## Klein', BPMN_LAID_OUT, '## Schluss', 'Text.'].join('\n\n') + '\n';
 const SHORT_LIMIT = 300;
+// The pause after typing and the size above which the preview waits for
+// Ctrl+Enter (story 7.6), read from render.js, which looks up elements of the
+// page when it loads and so is read, not imported.
+const RENDER_SOURCE = fs.readFileSync(path.join(root, 'src/app/render.js'), 'utf8');
+const renderConstant = name => {
+  const m = new RegExp('export const ' + name + ' = (\\d+);').exec(RENDER_SOURCE);
+  if (!m) throw new Error('src/app/render.js: expected "export const ' + name + ' = <number>;", the value case 20 reads');
+  return Number(m[1]);
+};
+const RENDER_PAUSE = renderConstant('RENDER_PAUSE');
+const FOLLOW_MAX = renderConstant('FOLLOW_MAX');
 const MARKED_MESSAGE = 'Absicht: marked.parse wirft (durchlaeufe)';
 // Three block markers, the one in the middle with a misspelt name.
 const DOC_MARKERS = [
@@ -444,7 +482,7 @@ const PASS_EDITS = [
 ];
 const EXPORT_STEP_MESSAGE = 'Absicht: der Exportschritt wirft (durchlaeufe)';
 const EXPORT_EDITS = [
-  { after: "const EXPORT_STEPS = [removeTransient, showFilteredRows, inlineImages];\n",
+  { after: "const EXPORT_STEPS = [removeTransient, showFilteredRows, removeMark, inlineImages];\n",
     add: "EXPORT_STEPS.push(() => { throw new Error('" + EXPORT_STEP_MESSAGE + "'); });\n" },
 ];
 // Builds a copy of src/ in which one module got the given lines, or, where an
@@ -543,10 +581,23 @@ async function pressAndWaitForRender(page, selector){
 async function editMode(page){
   if (await page.evaluate(() => document.body.classList.contains('mode-view'))) await page.click('#edit-btn');
 }
+// The text typed as `fill` does (one `input`), the marker put into the rail
+// and "Aktualisieren" clicked in one turn of the page: the click cancels the
+// render typing scheduled (story 7.6) before its pause can end, so the one
+// render waited for is the click's.
+const fillAndClick = (page, text) => page.evaluate(t => {
+  const source = document.getElementById('source');
+  source.value = t;
+  source.dispatchEvent(new Event('input', { bubbles: true }));
+  const marker = document.createElement('i');
+  marker.id = 'durchlaeufe-render-pending';
+  document.getElementById('dokufix-rail').appendChild(marker);
+  document.getElementById('render-btn').click();
+}, text);
 async function typeAndRender(page, text){
   await editMode(page);
-  await page.fill('#source', text);
-  await pressAndWaitForRender(page, '#render-btn');
+  await fillAndClick(page, text);
+  await page.waitForFunction(() => !document.getElementById('durchlaeufe-render-pending'), null, { timeout: 90000 });
 }
 // A render of text, watched from inside the page while it runs: every text
 // the notice of a layout shows, and the ticks of an interval of 50 ms, which
@@ -554,7 +605,6 @@ async function typeAndRender(page, text){
 // pressAndWaitForRender() does; watched() ends the watch and says what it saw.
 async function startWatchedRender(page, text){
   await editMode(page);
-  await page.fill('#source', text);
   await page.evaluate(() => {
     const w = window.durchlaeufeLayout = { texts: [], ticks: 0, begun: performance.now() };
     w.interval = setInterval(() => { w.ticks++; }, 50);
@@ -566,11 +616,8 @@ async function startWatchedRender(page, text){
       if (n && n.textContent && w.texts.at(-1) !== n.textContent) w.texts.push(n.textContent);
     });
     w.observer.observe(preview, { subtree: true, childList: true, characterData: true });
-    const marker = document.createElement('i');
-    marker.id = 'durchlaeufe-render-pending';
-    document.getElementById('dokufix-rail').appendChild(marker);
-    document.getElementById('render-btn').click();
   });
+  await fillAndClick(page, text);
 }
 const renderDone = page => page.waitForFunction(() => !document.getElementById('durchlaeufe-render-pending'), null, { timeout: 120000 });
 const watched = page => page.evaluate(() => {
@@ -1401,7 +1448,7 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
       check(scope, 'with the demo text open it reads the title and the name', (await o.page.title()) === 'Willkommen bei dokufix – dokufix', await o.page.title());
       await editMode(o.page);
       await o.page.focus('#source');
-      await o.page.keyboard.press('End');
+      await o.page.keyboard.press('ControlOrMeta+End');
       await o.page.keyboard.type('x');
       check(scope, 'one key typed: "● " before it', (await o.page.title()) === '● Willkommen bei dokufix – dokufix', await o.page.title());
       await o.page.fill('#source', '```\n# kein Titel\n```\n\nText ohne Überschrift.\n');
@@ -1427,7 +1474,7 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
       const o = await open(browser, opts.file, editorReady);
       await editMode(o.page);
       await o.page.focus('#source');
-      await o.page.keyboard.press('End');
+      await o.page.keyboard.press('ControlOrMeta+End');
       await o.page.keyboard.type('x');
       let asked = 0;
       const save = async (selector, file) => {
@@ -1512,6 +1559,197 @@ async function runBrowser(name, opts, copyWithPasses, copyWithExportStep, copyWi
       await o.page.fill('#source', 'Text ohne Überschrift.\n');
       check(scope, 'the header names the document, "Ohne Titel" without a heading', shownTitle === 'Willkommen bei dokufix' && (await title()) === 'Ohne Titel', { shownTitle });
       check(scope, 'no page error', o.pageErrors.length === 0, o.pageErrors.join(' | '));
+      await o.context.close();
+    });
+
+    // ----- 20. the preview follows typing, and the place survives the switch (story 7.6)
+    await attempt(name + ' the place', async () => {
+      const scope = name + ' the place';
+      let o = await open(browser, opts.file, editorReady);
+      // Renders counted by the rail: each render writes it once.
+      const countRenders = () => o.page.evaluate(() => {
+        const w = window.durchlaeufeRenders = { n: 0 };
+        w.observer = new MutationObserver(rs => { w.n += rs.filter(r => r.addedNodes.length).length; });
+        w.observer.observe(document.getElementById('dokufix-rail'), { childList: true });
+      });
+      const renders = () => o.page.evaluate(() => window.durchlaeufeRenders.n);
+      const head = () => o.page.evaluate(() => document.getElementById('preview-state').textContent);
+      const current = () => o.page.waitForFunction(() => document.getElementById('preview-state').textContent === 'aktuell', null, { timeout: 60000 });
+      await editMode(o.page);
+      await o.page.focus('#source');
+      await o.page.keyboard.press('ControlOrMeta+End');
+      await countRenders();
+      const t = Date.now();
+      await o.page.keyboard.insertText('\n\nZaunkönig');
+      const waiting = await head();
+      await o.page.waitForFunction(() => document.getElementById('preview').textContent.includes('Zaunkönig') && document.getElementById('preview-state').textContent === 'aktuell', null, { timeout: 60000 });
+      const ms = Date.now() - t;
+      await o.page.waitForTimeout(RENDER_PAUSE + QUIET_WINDOW);
+      check(scope, 'a word typed: "nicht aktuell" at once, in the preview after the pause, one render, then "aktuell"',
+        waiting === 'nicht aktuell' && ms >= RENDER_PAUSE && (await renders()) === 1 && (await head()) === 'aktuell', { waiting, ms, renders: await renders() });
+      await countRenders();
+      await o.page.keyboard.insertText(' Amsel');
+      await o.page.keyboard.press('ControlOrMeta+Enter');
+      await current();
+      await o.page.waitForTimeout(RENDER_PAUSE + QUIET_WINDOW);
+      check(scope, 'Ctrl+Enter while it waits: one render, the timer cancelled', (await renders()) === 1 && (await o.page.evaluate(() => document.getElementById('preview').textContent.includes('Zaunkönig Amsel'))), await renders());
+      const big = '# Groß\n\n' + 'Ein Satz von vielen in einem großen Dokument. '.repeat(Math.ceil(FOLLOW_MAX / 46) + 10);
+      await countRenders();
+      await o.page.fill('#source', big);
+      await o.page.waitForTimeout(RENDER_PAUSE + QUIET_WINDOW);
+      const h1 = () => o.page.evaluate(() => (document.querySelector('#preview h1') || { textContent: '' }).textContent);
+      check(scope, 'above ' + FOLLOW_MAX + ' characters no render follows typing, the head says "nicht aktuell"',
+        big.length > FOLLOW_MAX && (await renders()) === 0 && (await head()) === 'nicht aktuell' && (await h1()) !== 'Groß', { renders: await renders(), head: await head() });
+      for (const width of [1440, 1024]){
+        await o.page.setViewportSize({ width, height: 800 });
+        const line = await o.page.evaluate(() => { const h = document.querySelector('.pane-preview .pane-header'), tops = [...h.children].map(c => { const r = c.getBoundingClientRect(); return r.top + r.height / 2; });
+          return { fits: h.scrollWidth <= h.clientWidth, spread: Math.max(...tops) - Math.min(...tops), tallest: Math.max(...[...h.querySelectorAll('button')].map(b => b.getBoundingClientRect().height)) }; });
+        check(scope, 'at ' + width + ' px the preview\'s head is one line with "nicht aktuell", "Mitscrollen" and "Aktualisieren"', line.fits && line.spread <= 2 && line.tallest <= 30, line);
+      }
+      await o.page.focus('#source');
+      await o.page.keyboard.press('ControlOrMeta+Enter');
+      await current();
+      check(scope, 'then Ctrl+Enter renders it, "aktuell"', (await h1()) === 'Groß', await h1());
+      // A key typed while the render of Ctrl+Enter runs, after it read the source: that render ends "nicht aktuell".
+      const midRender = await o.page.evaluate(() => new Promise(resolve => {
+        const rail = document.getElementById('dokufix-rail'), marker = document.createElement('i');
+        marker.id = 'durchlaeufe-render-pending';
+        rail.appendChild(marker);
+        // The key comes when the render has put its HTML into the preview, so it read the source before.
+        const seen = new MutationObserver(() => {
+          seen.disconnect();
+          const running = !!document.getElementById('durchlaeufe-render-pending'), s = document.getElementById('source');
+          s.setRangeText('y', s.value.length, s.value.length, 'end');
+          s.dispatchEvent(new Event('input', { bubbles: true }));
+          resolve(running);
+        });
+        seen.observe(document.getElementById('preview'), { childList: true });
+        document.getElementById('source').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+      }));
+      await o.page.waitForFunction(() => !document.getElementById('durchlaeufe-render-pending'), null, { timeout: 60000 });
+      await o.page.waitForTimeout(RENDER_PAUSE + QUIET_WINDOW);
+      check(scope, 'a key typed while that render runs: after it the head still says "nicht aktuell"', midRender && (await head()) === 'nicht aktuell', { midRender, head: await head() });
+      await o.page.fill('#source', '');
+      await current();
+      const hint = await o.page.evaluate(() => document.querySelector('#preview .empty-hint-edit').textContent);
+      check(scope, 'an empty editor: the hint says the preview follows, not Ctrl+Enter', hint.includes('folgt') && !hint.includes('Strg+Enter'), hint);
+      check(scope, 'no page error and no console error', o.pageErrors.length === 0 && o.consoleErrors.length === 0, o.pageErrors.concat(o.consoleErrors).join(' | ').slice(0, 400));
+      await o.context.close();
+
+      // The place: the demo text, opened in read mode.
+      o = await open(browser, opts.file, editorReady);
+      const place = () => o.page.evaluate(() => {
+        const s = document.getElementById('source'), p = document.getElementById('preview');
+        const end = s.value.indexOf('\n', s.selectionStart);
+        const pane = p.getBoundingClientRect();
+        return { line: s.value.slice(s.selectionStart, end < 0 ? undefined : end), scrollTop: s.scrollTop, focus: document.activeElement && document.activeElement.id,
+                 tops: Object.fromEntries(Array.from(p.querySelectorAll('h1[id], h2[id], h3[id]'), h => [h.id, Math.round(h.getBoundingClientRect().top - pane.top)])),
+                 marks: Array.from(p.querySelectorAll('.place-mark'), h => h.id), previewTop: p.scrollTop, follow: document.getElementById('follow-btn').getAttribute('aria-checked') };
+      });
+      const landed = (line) => o.page.waitForFunction(l => { const s = document.getElementById('source'); return document.activeElement === s && s.value.startsWith(l, s.selectionStart); }, line, { timeout: 60000 });
+      await o.page.evaluate(() => { const h = document.getElementById('fussnoten'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 100); });
+      await o.page.click('#edit-btn');
+      await landed('## Fußnoten');
+      let p = await place();
+      check(scope, 'read mode at "Fußnoten", "Editor ↩": the cursor on its line, the source scrolled, the preview at it, marked',
+        p.line === '## Fußnoten' && p.scrollTop > 0 && p.tops.fussnoten >= 0 && p.tops.fussnoten <= 60 && p.marks.join() === 'fussnoten', { line: p.line, scrollTop: p.scrollTop, top: p.tops.fussnoten, marks: p.marks });
+      await o.page.click('#view-btn');
+      const readTop = () => o.page.evaluate(() => Math.round(document.getElementById('fussnoten').getBoundingClientRect().top));
+      await o.page.waitForFunction(() => document.body.classList.contains('mode-view') && window.scrollY > 0, null, { timeout: 60000 });
+      await o.page.waitForTimeout(QUIET_WINDOW);
+      const top = await readTop();
+      check(scope, '"Lesen →": the reading view at "Fußnoten", no mark shown there', top >= 0 && top <= 100 && (await o.page.evaluate(() => getComputedStyle(document.getElementById('fussnoten')).boxShadow)) === 'none', top);
+      // Escape in read mode lands as "Editor ↩" does.
+      await o.page.evaluate(() => { const h = document.getElementById('hinweise'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 100); });
+      await o.page.keyboard.press('Escape');
+      await landed('## Hinweise');
+      p = await place();
+      check(scope, 'Escape in read mode at "Hinweise": the cursor on its line, the preview at it, marked',
+        p.line === '## Hinweise' && p.tops.hinweise >= 0 && p.tops.hinweise <= 60 && p.marks.join() === 'hinweise', { line: p.line, top: p.tops.hinweise, marks: p.marks });
+      await o.page.click('#preview h2:has-text("Tabellen mit Filter")');
+      p = await place();
+      check(scope, 'a click on a preview heading: the cursor on its line, the focus in the source, the heading marked',
+        p.line === '## Tabellen mit Filter' && p.focus === 'source' && p.marks.join() === 'tabellen-mit-filter', { line: p.line, focus: p.focus, marks: p.marks });
+      await o.page.keyboard.press('ControlOrMeta+Home');
+      p = await place();
+      check(scope, 'the cursor above the first heading: no mark', p.marks.length === 0, p.marks);
+      // Text of a heading selected by a drag: the source keeps its cursor, and gets no focus from the page.
+      const caret = () => o.page.evaluate(() => ({ at: document.getElementById('source').selectionStart, focus: document.activeElement && document.activeElement.id }));
+      const box = await o.page.locator('#preview h2:has-text("Tabellen mit Filter")').boundingBox();
+      await o.page.mouse.move(box.x + 4, box.y + box.height / 2);
+      await o.page.mouse.down();
+      await o.page.mouse.move(box.x + 120, box.y + box.height / 2, { steps: 5 });
+      await o.page.mouse.up();
+      const dragged = await caret();
+      check(scope, 'part of a heading selected by a drag: the cursor of the source stays, no focus moved there', dragged.at === 0 && dragged.focus !== 'source',
+        { dragged, selected: await o.page.evaluate(() => String(getSelection())) });
+      // A click on a heading while the preview is not current does nothing.
+      await o.page.focus('#source');
+      // Typed and clicked in one turn of the page, so the pause cannot end between.
+      const stale = await o.page.evaluate(() => {
+        const s = document.getElementById('source');
+        document.execCommand('insertText', false, 'z');
+        const typedAt = s.selectionStart, state = document.getElementById('preview-state').textContent;
+        document.getElementById('fussnoten').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        return { typedAt, state, at: s.selectionStart };
+      });
+      check(scope, 'a click on a heading while "nicht aktuell": the cursor stays where it was typed', stale.state === 'nicht aktuell' && stale.at === stale.typedAt && stale.typedAt === 1, stale);
+      await o.page.focus('#source');
+      await o.page.keyboard.press('Backspace');
+      await current();
+      // "Mitscrollen" on: the section of the cursor comes into view.
+      const moveTo = text => o.page.evaluate(t => { const s = document.getElementById('source'), at = s.value.indexOf(t) + t.length + 2;
+        document.getElementById('preview').scrollTop = 0; s.setSelectionRange(at, at); s.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true })); }, text);
+      await moveTo('## Sonderfälle');
+      p = await place();
+      check(scope, '"Mitscrollen" on: the cursor in "Sonderfälle", the preview scrolled to it', p.follow === 'true' && p.marks.join() === 'sonderfaelle' && p.previewTop > 0 && p.tops.sonderfaelle >= 0 && p.tops.sonderfaelle <= 60, { follow: p.follow, marks: p.marks, previewTop: p.previewTop, top: p.tops.sonderfaelle });
+      await o.page.click('#follow-btn');
+      await moveTo('## Fußnoten');
+      p = await place();
+      check(scope, '"Mitscrollen" off: the mark moves to "Fußnoten", the preview stays', p.follow === 'false' && p.marks.join() === 'fussnoten' && p.previewTop === 0, { follow: p.follow, marks: p.marks, previewTop: p.previewTop });
+      // No read-only export carries the mark: each is written with one in the preview.
+      for (const v of READONLY){
+        const file = path.join(dir, 'stelle-' + v.key + '.html');
+        await download(o.page, v.download, file);
+        const x = await open(browser, file, READY[v.key]);
+        const marks = await x.page.evaluate(() => document.querySelectorAll('.place-mark').length);
+        check(scope + ', ' + v.key, 'no heading carries the mark, and the file has no head of the preview', marks === 0 && !fs.readFileSync(file, 'utf8').includes('preview-state'), marks);
+        await x.context.close();
+      }
+      await o.page.reload();
+      await o.page.waitForFunction(editorReady, null, { timeout: 90000 });
+      check(scope, 'reloaded: "Mitscrollen" stays off', (await o.page.evaluate(() => document.getElementById('follow-btn').getAttribute('aria-checked'))) === 'false');
+      // The file's document over a draft with one heading more: "Editor ↩" lands at the heading of the same id.
+      await editMode(o.page);
+      await o.page.evaluate(() => { const s = document.getElementById('source'), at = s.value.indexOf('## Was Sie in diesem Dokument sehen');
+        s.setSelectionRange(at, at); s.focus(); document.execCommand('insertText', false, '## Neu oben\n\nText.\n\n'); });
+      await o.page.waitForTimeout(1000);   // the draft is saved 250 ms after typing
+      await o.page.reload();
+      await o.page.waitForFunction(editorReady, null, { timeout: 90000 });
+      await pressAndWaitForRender(o.page, '#draft-line button');
+      await o.page.evaluate(() => { const h = document.getElementById('fussnoten'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 100); });
+      await o.page.click('#edit-btn');
+      await landed('## Fußnoten');
+      p = await place();
+      check(scope, 'from the file\'s document, "Editor ↩": the draft, at "Fußnoten" in it', p.line === '## Fußnoten' && 'neu-oben' in p.tops && p.tops.fussnoten >= 0 && p.tops.fussnoten <= 60, { line: p.line, top: p.tops.fussnoten });
+      check(scope, 'no page error and no console error, the place', o.pageErrors.length === 0 && o.consoleErrors.length === 0, o.pageErrors.concat(o.consoleErrors).join(' | ').slice(0, 400));
+      await o.context.close();
+
+      // Typing during the layout of hund3: drawn after the pause, the layout given up, no warning.
+      o = await open(browser, opts.file, editorReady);
+      await startWatchedRender(o.page, DOC_LONG);
+      await o.page.waitForFunction(text => (document.querySelector('#preview .layout-notice') || {}).textContent === text, LAYOUT_NOTICE_TEXT + ' 1 s', { timeout: 60000 });
+      await watchWarnings(o.page);
+      const typed = Date.now();
+      await o.page.fill('#source', DOC_SHORT);
+      await o.page.waitForFunction(() => (document.querySelector('#preview h1') || {}).textContent === 'Kurz' && !!document.querySelector('#preview figure.dokufix-diagram-bpmn .dokufix-diagram-svg > svg') && !document.querySelector('#preview .layout-notice'), null, { timeout: 60000 });
+      const drawn = Date.now() - typed;
+      await o.page.waitForTimeout(QUIET_WINDOW);
+      const seen = await warningsSeen(o.page);
+      check(scope + ', typing during a layout', 'the new text is drawn after the pause, not after hund3, and no warning shows, not even for a moment',
+        drawn < 8000 && seen.length === 0 && (await head()) === 'aktuell', { drawn, seen });
+      check(scope + ', typing during a layout', 'no page error and no console error', o.pageErrors.length === 0 && o.consoleErrors.length === 0, o.pageErrors.concat(o.consoleErrors).join(' | ').slice(0, 400));
+      await watched(o.page);
       await o.context.close();
     });
 

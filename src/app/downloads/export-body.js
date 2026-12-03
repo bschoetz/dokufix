@@ -9,6 +9,7 @@ import { render } from '../render.js';
 import { state } from '../state.js';
 import { removeTransient } from '../transient.js';
 import { showFilteredRows } from '../filter.js';
+import { removeMark } from '../place.js';
 
 // --- The one export path ----------------------------------------
 // What the three read-only exports share: where their content comes from,
@@ -39,7 +40,8 @@ async function inlineImages(copy){
 // takes a hidden row along. The field itself has gone with the transient
 // elements; the mark of a filter table stays for `schlank` and `kompakt`, which
 // build their field from it, and `nur-lesen` hands in removeFilterMarks itself.
-const EXPORT_STEPS = [removeTransient, showFilteredRows, inlineImages];
+// The mark of the cursor's section (place.js) is the editor's.
+const EXPORT_STEPS = [removeTransient, showFilteredRows, removeMark, inlineImages];
 
 // The reader bundle (src/reader.js), the table filter and the search, read
 // from the page's data block #dokufix-reader-js: the script `schlank` and

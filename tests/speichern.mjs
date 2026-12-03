@@ -80,6 +80,11 @@
 //      generation 1 opened again shows in read mode with the line, its button
 //      shows the file's document and keeps the draft, a reload, "Editor ↩"
 //      and Escape return to it, Ctrl+S saves it and the line goes
+//  4h. the preview's head (story 7.6): "Mitscrollen" switched off, a heading
+//      of the preview clicked, so it is marked, a key typed and Ctrl+S at
+//      once, the page's clock paused so the scheduled render cannot end
+//      first, while the head says "nicht aktuell", before and after: the
+//      saved file is the built file apart from the listed differences
 //
 // It also reads the saved files as text: #dokufix-history parses and holds the
 // version description as typed, #dokufix-source holds {"gz": …} that unpacks to
@@ -1063,6 +1068,37 @@ async function runBrowser(name, opts, demoFile, demoWithMarkup){
     check(scope, 'no page error', lineErrors.length === 0 && o.errors.length === 0, lineErrors.concat(o.errors).join(' | '));
     await o.context.close();
     await checkAgainstBuiltFile(scope, browser, lineFile, built, 2);
+
+    // 4h. the preview follows typing (story 7.6): "Mitscrollen" off, the mark
+    // on a heading, a key typed and Ctrl+S at once, while the preview's head
+    // says "nicht aktuell": the saved file is the built one. Controls: the
+    // page's clock is paused before the key, so the render the key schedules
+    // cannot end the pause and write "aktuell" before the clone is taken; the
+    // live head still says "nicht aktuell" after the download, so the reset
+    // of the clone in with-editor.js is what the comparison sees.
+    scope = name + ' preview head';
+    o = await open(browser, opts.file);
+    await o.page.click('#edit-btn');
+    // "Editor ↩" lands after its render: the focus in the source and a heading marked.
+    await o.page.waitForFunction(() => document.activeElement === document.getElementById('source') && !!document.querySelector('#preview .place-mark'), null, { timeout: 60000 });
+    await o.page.click('#follow-btn');
+    await o.page.click('#preview h2 >> nth=1');
+    await o.page.clock.install();
+    await o.page.clock.pauseAt(new Date(Date.now() + 3600000));
+    await o.page.keyboard.press('End');
+    await o.page.keyboard.type('x');
+    const headState = () => o.page.evaluate(() => ({ state: document.getElementById('preview-state').textContent,
+      follow: document.getElementById('follow-btn').getAttribute('aria-checked'), marks: document.querySelectorAll('#preview .place-mark').length }));
+    const head = await headState();
+    const headFile = path.join(dir, 'vorschau-nicht-aktuell.html');
+    [dl] = await Promise.all([o.page.waitForEvent('download', { timeout: 60000 }), o.page.keyboard.press('ControlOrMeta+s').then(() => describeIfAsked(o.page))]);
+    await dl.saveAs(headFile);
+    const after = await headState();
+    check(scope, 'saved at once after a key: the head said "nicht aktuell", "Mitscrollen" off, one heading marked', head.state === 'nicht aktuell' && head.follow === 'false' && head.marks === 1, JSON.stringify(head));
+    check(scope, 'and still says "nicht aktuell" after the download: the clone was taken from that head', after.state === 'nicht aktuell' && after.follow === 'false', JSON.stringify(after));
+    check(scope, 'no page error', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    await checkAgainstBuiltFile(scope, browser, headFile, built, 1);
 
     // 5. a narrow window, saved with the hamburger panel open
     scope = name + ' narrow window';
